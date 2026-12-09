@@ -1,0 +1,144 @@
+"use client";
+
+import { Suspense, useState, useEffect, useCallback } from "react";
+import { useSearchParams } from "next/navigation";
+import { Bell, CheckCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { SkeletonCard } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Pagination } from "@/components/ui/pagination";
+import { useToast } from "@/components/ui/toast";
+import { formatRelative } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import Link from "next/link";
+
+type Notification = {
+  id: string;
+  type: string;
+  title: string;
+  body: string;
+  link?: string;
+  readAt: string | null;
+  createdAt: string;
+};
+
+function NotificationsContent() {
+  const { toast } = useToast();
+  const searchParams = useSearchParams();
+  const page = parseInt(searchParams.get("page") || "1", 10);
+
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [totalPages, setTotalPages] = useState(1);
+  const [markingAll, setMarkingAll] = useState(false);
+
+  const fetchNotifications = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/v1/notifications?page=${page}&limit=20`);
+      const json = await res.json();
+      setNotifications(json.data?.notifications || []);
+      setTotalPages(json.data?.pagination?.totalPages || 1);
+    } catch {
+      toast({ type: "error", title: "Gagal memuat notifikasi." });
+    } finally {
+      setLoading(false);
+    }
+  }, [page, toast]);
+
+  useEffect(() => { fetchNotifications(); }, [fetchNotifications]);
+
+  async function markAllRead() {
+    setMarkingAll(true);
+    try {
+      await fetch("/api/v1/notifications", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ markAllRead: true }) });
+      setNotifications((prev) => prev.map((n) => ({ ...n, readAt: n.readAt ?? new Date().toISOString() })));
+      toast({ type: "success", title: "Semua notifikasi ditandai telah dibaca." });
+    } catch {
+      toast({ type: "error", title: "Gagal memperbarui notifikasi." });
+    } finally {
+      setMarkingAll(false);
+    }
+  }
+
+  async function markRead(id: string) {
+    try {
+      await fetch("/api/v1/notifications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ notificationId: id }),
+      });
+      setNotifications((prev) => prev.map((n) => n.id === id ? { ...n, readAt: new Date().toISOString() } : n));
+    } catch { /* silent */ }
+  }
+
+  const unreadCount = notifications.filter((n) => !n.readAt).length;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-text-primary">Notifikasi</h1>
+          <p className="text-text-secondary mt-1">
+            {unreadCount > 0 ? `${unreadCount} belum dibaca` : "Semua sudah dibaca"}
+          </p>
+        </div>
+        {unreadCount > 0 && (
+          <Button variant="ghost" size="sm" onClick={markAllRead} loading={markingAll}>
+            <CheckCheck className="h-4 w-4 mr-1" /> Tandai Semua Dibaca
+          </Button>
+        )}
+      </div>
+
+      {loading ? (
+        <div className="space-y-2">
+          {Array.from({ length: 5 }).map((_, i) => <SkeletonCard key={i} />)}
+        </div>
+      ) : notifications.length === 0 ? (
+        <EmptyState icon={<Bell className="h-12 w-12" strokeWidth={1.5} />} title="Tidak Ada Notifikasi" description="Anda belum memiliki notifikasi apapun." />
+      ) : (
+        <div className="space-y-1">
+          {notifications.map((n) => {
+            const content = (
+              <div
+                key={n.id}
+                onClick={() => !n.readAt && markRead(n.id)}
+                className={cn(
+                  "p-4 rounded-xl border transition-colors cursor-pointer",
+                  n.readAt
+                    ? "bg-surface-primary border-border-primary"
+                    : "bg-brand-50 border-brand-200 hover:bg-brand-100"
+                )}
+              >
+                <div className="flex items-start gap-3">
+                  <div className={cn("w-2 h-2 rounded-full mt-1.5 shrink-0", n.readAt ? "bg-transparent" : "bg-brand-500")} />
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-text-primary text-sm">{n.title}</p>
+                    <p className="text-sm text-text-secondary mt-0.5">{n.body}</p>
+                    <p className="text-xs text-text-tertiary mt-1">{formatRelative(n.createdAt)}</p>
+                  </div>
+                </div>
+              </div>
+            );
+
+            return n.link ? (
+              <Link key={n.id} href={n.link} className="block">{content}</Link>
+            ) : (
+              <div key={n.id}>{content}</div>
+            );
+          })}
+        </div>
+      )}
+
+      {totalPages > 1 && <Pagination currentPage={page} totalPages={totalPages} />}
+    </div>
+  );
+}
+
+export default function NotificationsPage() {
+  return (
+    <Suspense fallback={<div className="space-y-2">{Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)}</div>}>
+      <NotificationsContent />
+    </Suspense>
+  );
+}

@@ -1,0 +1,174 @@
+import { prisma } from "@/lib/prisma";
+import { calculateRentalDays, calculateGrandTotal } from "@/lib/utils";
+import type { BookingStatus, Prisma } from "@prisma/client";
+
+const ACTIVE_STATUSES: BookingStatus[] = [
+  "PENDING_OWNER", "AWAITING_PAYMENT", "CONFIRMED",
+  "READY_FOR_HANDOVER", "ON_RENTAL", "RETURN_PENDING", "DISPUTED",
+];
+
+export async function checkAvailability(productId: string, startAt: Date, endAt: Date, excludeBookingId?: string) {
+  const where: Prisma.BookingWhereInput = {
+    productId,
+    status: { in: ACTIVE_STATUSES },
+    startAt: { lt: endAt },
+    endAt: { gt: startAt },
+  };
+  if (excludeBookingId) where.id = { not: excludeBookingId };
+
+  const conflict = await prisma.booking.findFirst({ where });
+  return !conflict;
+}
+
+export async function createBooking(
+  renterId: string,
+  data: { productId: string; startAt: string; endAt: string; renterNote?: string }
+) {
+  const product = await prisma.product.findUnique({ where: { id: data.productId } });
+  if (!product) throw new Error("PRODUCT_NOT_FOUND");
+  if (product.status !== "ACTIVE" || !product.isAvailable) throw new Error("PRODUCT_NOT_AVAILABLE");
+  if (product.ownerId === renterId) throw new Error("CANNOT_BOOK_OWN_PRODUCT");
+
+  const startAt = new Date(data.startAt);
+  const endAt = new Date(data.endAt);
+  if (endAt <= startAt) throw new Error("INVALID_DATE_RANGE");
+
+  const available = await checkAvailability(data.productId, startAt, endAt);
+  if (!available) throw new Error("BOOKING_CONFLICT");
+
+  const rentalDays = calculateRentalDays(startAt, endAt);
+  const { subtotal, serviceFee, grandTotal } = calculateGrandTotal(product.pricePerDay, rentalDays);
+
+  return prisma.booking.create({
+    data: {
+      renterId,
+      ownerId: product.ownerId,
+      productId: data.productId,
+      status: "PENDING_OWNER",
+      startAt,
+      endAt,
+      rentalDays,
+      pricePerDay: product.pricePerDay,
+      subtotal,
+      serviceFee,
+      grandTotal,
+      depositAmount: product.depositAmount,
+      renterNote: data.renterNote,
+    },
+    include: {
+      product: { include: { images: { take: 1 } } },
+      renter: { select: { id: true, name: true, email: true } },
+      owner: { select: { id: true, name: true, email: true } },
+    },
+  });
+}
+
+export async function approveBooking(bookingId: string, ownerId: string) {
+  const booking = await prisma.booking.findUnique({ where: { id: bookingId } });
+  if (!booking) throw new Error("BOOKING_NOT_FOUND");
+  if (booking.ownerId !== ownerId) throw new Error("FORBIDDEN");
+  if (booking.status !== "PENDING_OWNER") throw new Error("INVALID_STATUS");
+
+  const paymentDeadlineHours = parseInt(process.env.PAYMENT_DEADLINE_HOURS || "2", 10);
+  const paymentDeadline = new Date(Date.now() + paymentDeadlineHours * 60 * 60 * 1000);
+
+  return prisma.booking.update({
+    where: { id: bookingId },
+    data: {
+      status: "AWAITING_PAYMENT",
+      approvedAt: new Date(),
+      paymentDeadline,
+    },
+    include: {
+      product: { include: { images: { take: 1 } } },
+      renter: { select: { id: true, name: true } },
+    },
+  });
+}
+
+export async function rejectBooking(bookingId: string, ownerId: string, reason: string) {
+  const booking = await prisma.booking.findUnique({ where: { id: bookingId } });
+  if (!booking) throw new Error("BOOKING_NOT_FOUND");
+  if (booking.ownerId !== ownerId) throw new Error("FORBIDDEN");
+  if (booking.status !== "PENDING_OWNER") throw new Error("INVALID_STATUS");
+
+  return prisma.booking.update({
+    where: { id: bookingId },
+    data: {
+      status: "REJECTED",
+      rejectionReason: reason,
+    },
+  });
+}
+
+export async function cancelBooking(bookingId: string, userId: string, note?: string) {
+  const booking = await prisma.booking.findUnique({ where: { id: bookingId } });
+  if (!booking) throw new Error("BOOKING_NOT_FOUND");
+  if (booking.renterId !== userId && booking.ownerId !== userId) throw new Error("FORBIDDEN");
+
+  const cancellableStatuses: BookingStatus[] = ["PENDING_OWNER", "AWAITING_PAYMENT", "CONFIRMED"];
+  if (!cancellableStatuses.includes(booking.status)) throw new Error("CANNOT_CANCEL");
+
+  return prisma.booking.update({
+    where: { id: bookingId },
+    data: {
+      status: "CANCELLED",
+      cancellationNote: note,
+      cancelledAt: new Date(),
+    },
+  });
+}
+
+export async function getBookingById(id: string) {
+  return prisma.booking.findUnique({
+    where: { id },
+    include: {
+      product: { include: { images: { orderBy: { sortOrder: "asc" }, take: 3 }, category: true } },
+      renter: { select: { id: true, name: true, email: true, avatarUrl: true, phone: true } },
+      owner: { select: { id: true, name: true, email: true, avatarUrl: true, phone: true } },
+      payments: { include: { events: true }, orderBy: { createdAt: "desc" } },
+      deposit: true,
+      handovers: { orderBy: { createdAt: "desc" } },
+      returnInspection: true,
+      dispute: true,
+      reviews: { include: { author: { select: { id: true, name: true } } } },
+    },
+  });
+}
+
+export async function getUserBookings(
+  userId: string,
+  role: "renter" | "owner",
+  params: { page?: number; limit?: number; status?: BookingStatus }
+) {
+  const { page = 1, limit = 10, status } = params;
+  const where: Prisma.BookingWhereInput = role === "renter" ? { renterId: userId } : { ownerId: userId };
+  if (status) where.status = status;
+
+  const [bookings, total] = await Promise.all([
+    prisma.booking.findMany({
+      where,
+      include: {
+        product: { include: { images: { take: 1 } } },
+        renter: { select: { id: true, name: true } },
+        owner: { select: { id: true, name: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      skip: (page - 1) * limit,
+      take: limit,
+    }),
+    prisma.booking.count({ where }),
+  ]);
+
+  return { bookings, total };
+}
+
+export async function completeBooking(bookingId: string) {
+  return prisma.booking.update({
+    where: { id: bookingId },
+    data: {
+      status: "COMPLETED",
+      completedAt: new Date(),
+    },
+  });
+}

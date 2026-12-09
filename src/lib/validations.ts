@@ -1,0 +1,207 @@
+import { z } from "zod";
+
+// ─── Auth Schemas ─────────────────────────────────────
+
+export const registerSchema = z.object({
+  name: z
+    .string()
+    .min(2, "Nama minimal 2 karakter")
+    .max(100, "Nama maksimal 100 karakter")
+    .trim(),
+  email: z
+    .string()
+    .email("Format email tidak valid")
+    .max(255, "Email terlalu panjang")
+    .transform((v) => v.toLowerCase().trim()),
+  password: z
+    .string()
+    .min(8, "Password minimal 8 karakter")
+    .max(128, "Password maksimal 128 karakter")
+    .regex(
+      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
+      "Password harus mengandung huruf besar, huruf kecil, dan angka"
+    ),
+  phone: z
+    .string()
+    .regex(/^(\+62|08)\d{8,13}$/, "Format nomor telepon tidak valid")
+    .optional()
+    .or(z.literal("")),
+});
+
+export const loginSchema = z.object({
+  email: z.string().email("Format email tidak valid"),
+  password: z.string().min(1, "Password tidak boleh kosong"),
+});
+
+export const updateProfileSchema = z.object({
+  name: z
+    .string()
+    .min(2, "Nama minimal 2 karakter")
+    .max(100, "Nama maksimal 100 karakter")
+    .trim()
+    .optional(),
+  phone: z
+    .string()
+    .regex(/^(\+62|08)\d{8,13}$/, "Format nomor telepon tidak valid")
+    .optional()
+    .or(z.literal("")),
+  bio: z.string().max(500, "Bio maksimal 500 karakter").optional(),
+  universityId: z.string().cuid().optional(),
+  studentId: z.string().max(50).optional(),
+});
+
+// ─── Product Schemas ──────────────────────────────────
+
+export const createProductSchema = z.object({
+  title: z
+    .string()
+    .min(5, "Judul minimal 5 karakter")
+    .max(200, "Judul maksimal 200 karakter")
+    .trim(),
+  categoryId: z.string().cuid("Kategori tidak valid"),
+  description: z
+    .string()
+    .min(20, "Deskripsi minimal 20 karakter")
+    .max(5000, "Deskripsi maksimal 5000 karakter"),
+  condition: z.enum(["NEW", "LIKE_NEW", "GOOD", "FAIR"], {
+    errorMap: () => ({ message: "Kondisi tidak valid" }),
+  }),
+  pricePerDay: z
+    .number()
+    .int("Harga harus bilangan bulat")
+    .min(1000, "Harga minimal Rp 1.000")
+    .max(100_000_000, "Harga maksimal Rp 100.000.000"),
+  depositAmount: z
+    .number()
+    .int("Deposit harus bilangan bulat")
+    .min(0, "Deposit tidak boleh negatif")
+    .max(100_000_000, "Deposit maksimal Rp 100.000.000")
+    .default(0),
+  location: z
+    .string()
+    .min(3, "Lokasi minimal 3 karakter")
+    .max(200, "Lokasi maksimal 200 karakter"),
+});
+
+export const updateProductSchema = createProductSchema.partial().extend({
+  status: z.enum(["ACTIVE", "PAUSED", "ARCHIVED"]).optional(),
+});
+
+// ─── Booking Schemas ──────────────────────────────────
+
+export const createBookingSchema = z
+  .object({
+    productId: z.string().cuid("Produk tidak valid"),
+    startAt: z.string().datetime("Format tanggal mulai tidak valid"),
+    endAt: z.string().datetime("Format tanggal selesai tidak valid"),
+    renterNote: z.string().max(1000, "Catatan maksimal 1000 karakter").optional(),
+  })
+  .refine(
+    (data) => new Date(data.endAt) > new Date(data.startAt),
+    { message: "Tanggal selesai harus setelah tanggal mulai", path: ["endAt"] }
+  );
+
+export const bookingActionSchema = z.object({
+  note: z.string().max(1000, "Catatan maksimal 1000 karakter").optional(),
+});
+
+export const rejectBookingSchema = z.object({
+  reason: z
+    .string()
+    .min(1, "Alasan penolakan wajib diisi")
+    .max(1000, "Alasan maksimal 1000 karakter"),
+});
+
+// ─── Payment Schemas ──────────────────────────────────
+
+export const createPaymentSchema = z.object({
+  bookingId: z.string().cuid("Booking tidak valid"),
+  idempotencyKey: z
+    .string()
+    .min(1, "Idempotency key wajib")
+    .max(255, "Idempotency key terlalu panjang"),
+});
+
+// ─── Handover Schemas ─────────────────────────────────
+
+export const handoverSchema = z.object({
+  location: z.string().max(200).optional(),
+  notes: z.string().max(1000).optional(),
+});
+
+// ─── Return Schemas ───────────────────────────────────
+
+export const returnInspectionSchema = z.object({
+  damageFound: z.boolean(),
+  damageNotes: z.string().max(2000).optional(),
+});
+
+// ─── Dispute Schemas ──────────────────────────────────
+
+export const createDisputeSchema = z.object({
+  reason: z
+    .string()
+    .min(5, "Alasan minimal 5 karakter")
+    .max(200, "Alasan maksimal 200 karakter"),
+  description: z
+    .string()
+    .min(20, "Deskripsi minimal 20 karakter")
+    .max(5000, "Deskripsi maksimal 5000 karakter"),
+});
+
+export const resolveDisputeSchema = z.object({
+  status: z.enum([
+    "RESOLVED_FAVOR_RENTER",
+    "RESOLVED_FAVOR_OWNER",
+    "RESOLVED_COMPROMISE",
+    "CLOSED",
+  ]),
+  resolutionNote: z
+    .string()
+    .min(10, "Catatan resolusi minimal 10 karakter")
+    .max(5000, "Catatan resolusi maksimal 5000 karakter"),
+});
+
+// ─── Review Schemas ───────────────────────────────────
+
+export const createReviewSchema = z.object({
+  bookingId: z.string().cuid("Booking tidak valid"),
+  targetId: z.string().cuid("Target tidak valid"),
+  rating: z
+    .number()
+    .int("Rating harus bilangan bulat")
+    .min(1, "Rating minimal 1")
+    .max(5, "Rating maksimal 5"),
+  comment: z.string().max(2000, "Komentar maksimal 2000 karakter").optional(),
+});
+
+// ─── Pagination Schema ────────────────────────────────
+
+export const paginationSchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(12),
+});
+
+export const searchSchema = paginationSchema.extend({
+  q: z.string().max(200).optional(),
+  category: z.string().optional(),
+  condition: z.enum(["NEW", "LIKE_NEW", "GOOD", "FAIR"]).optional(),
+  minPrice: z.coerce.number().int().min(0).optional(),
+  maxPrice: z.coerce.number().int().min(0).optional(),
+  sort: z
+    .enum(["newest", "oldest", "price_asc", "price_desc", "popular"])
+    .default("newest"),
+  location: z.string().max(200).optional(),
+});
+
+// ─── Admin Schemas ────────────────────────────────────
+
+export const verificationActionSchema = z.object({
+  status: z.enum(["APPROVED", "REJECTED"]),
+  reviewNote: z.string().max(1000).optional(),
+});
+
+export const moderationActionSchema = z.object({
+  status: z.enum(["ACTIVE", "PAUSED", "ARCHIVED"]),
+  moderationNote: z.string().max(1000).optional(),
+});

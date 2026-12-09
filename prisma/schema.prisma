@@ -1,0 +1,501 @@
+// Rentara — Complete Prisma Schema
+// All 17+ models with enums, relations, constraints, and indexes.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── ENUMS ────────────────────────────────────────────
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum AccountStatus {
+  PENDING_VERIFICATION
+  ACTIVE
+  SUSPENDED
+  DEACTIVATED
+}
+
+enum VerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ProductStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  ARCHIVED
+}
+
+enum ProductCondition {
+  NEW
+  LIKE_NEW
+  GOOD
+  FAIR
+}
+
+enum BookingStatus {
+  PENDING_OWNER
+  REJECTED
+  AWAITING_PAYMENT
+  CONFIRMED
+  READY_FOR_HANDOVER
+  ON_RENTAL
+  RETURN_PENDING
+  COMPLETED
+  CANCELLED
+  EXPIRED
+  DISPUTED
+}
+
+enum PaymentPurpose {
+  RENTAL
+  DEPOSIT
+}
+
+enum PaymentStatus {
+  UNPAID
+  PENDING
+  PAID
+  FAILED
+  EXPIRED
+  REFUND_PENDING
+  PARTIALLY_REFUNDED
+  REFUNDED
+}
+
+enum DepositStatus {
+  NOT_REQUIRED
+  PENDING
+  HELD
+  RELEASE_PENDING
+  PARTIALLY_DEDUCTED
+  RELEASED
+  DISPUTED
+}
+
+enum HandoverStatus {
+  PENDING
+  CONFIRMED_BY_OWNER
+  CONFIRMED_BY_RENTER
+  COMPLETED
+}
+
+enum ReturnStatus {
+  PENDING
+  INSPECTED
+  COMPLETED
+  DISPUTED
+}
+
+enum DisputeStatus {
+  OPEN
+  UNDER_REVIEW
+  RESOLVED_FAVOR_RENTER
+  RESOLVED_FAVOR_OWNER
+  RESOLVED_COMPROMISE
+  CLOSED
+}
+
+enum PayoutStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  ON_HOLD
+  CANCELLED
+}
+
+enum NotificationType {
+  BOOKING_REQUEST
+  BOOKING_APPROVED
+  BOOKING_REJECTED
+  BOOKING_CANCELLED
+  BOOKING_EXPIRED
+  PAYMENT_RECEIVED
+  PAYMENT_FAILED
+  HANDOVER_REMINDER
+  HANDOVER_CONFIRMED
+  RETURN_REMINDER
+  RETURN_COMPLETED
+  DISPUTE_OPENED
+  DISPUTE_UPDATED
+  DISPUTE_RESOLVED
+  VERIFICATION_APPROVED
+  VERIFICATION_REJECTED
+  PRODUCT_MODERATED
+  REVIEW_RECEIVED
+  SYSTEM
+}
+
+// ─── MODELS ───────────────────────────────────────────
+
+model University {
+  id        String   @id @default(cuid())
+  name      String
+  domain    String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users User[]
+
+  @@map("universities")
+}
+
+model User {
+  id           String        @id @default(cuid())
+  name         String
+  email        String        @unique
+  passwordHash String
+  phone        String?
+  avatarUrl    String?
+  bio          String?
+  role         Role          @default(USER)
+  status       AccountStatus @default(PENDING_VERIFICATION)
+  universityId String?
+  studentId    String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  university             University?            @relation(fields: [universityId], references: [id])
+  products               Product[]
+  bookingsAsRenter       Booking[]              @relation("BookingRenter")
+  bookingsAsOwner        Booking[]              @relation("BookingOwner")
+  reviewsWritten         Review[]               @relation("ReviewAuthor")
+  reviewsReceived        Review[]               @relation("ReviewTarget")
+  notifications          Notification[]
+  auditLogsAsActor       AuditLog[]
+  verificationDocuments  VerificationDocument[]
+  disputesOpened         Dispute[]              @relation("DisputeOpener")
+  disputesAssigned       Dispute[]              @relation("DisputeAssignee")
+  payoutRecords          PayoutRecord[]
+
+  @@index([universityId])
+  @@index([role, status])
+  @@map("users")
+}
+
+model VerificationDocument {
+  id           String             @id @default(cuid())
+  userId       String
+  storageKey   String
+  documentType String
+  status       VerificationStatus @default(PENDING)
+  reviewNote   String?
+  reviewedById String?
+  reviewedAt   DateTime?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([status, createdAt])
+  @@map("verification_documents")
+}
+
+model Category {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  slug      String   @unique
+  icon      String?
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  products Product[]
+
+  @@map("categories")
+}
+
+model Product {
+  id              String           @id @default(cuid())
+  ownerId         String
+  categoryId      String
+  title           String
+  slug            String           @unique
+  description     String
+  condition       ProductCondition
+  pricePerDay     Int // Rupiah, stored as integer
+  depositAmount   Int              @default(0) // Rupiah
+  location        String
+  status          ProductStatus    @default(DRAFT)
+  isAvailable     Boolean          @default(true)
+  moderationNote  String?
+  viewCount       Int              @default(0)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  owner              User               @relation(fields: [ownerId], references: [id])
+  category           Category           @relation(fields: [categoryId], references: [id])
+  images             ProductImage[]
+  bookings           Booking[]
+  availabilityBlocks AvailabilityBlock[]
+
+  @@index([ownerId, status])
+  @@index([categoryId, status])
+  @@index([status, isAvailable])
+  @@index([status, createdAt])
+  @@map("products")
+}
+
+model ProductImage {
+  id         String   @id @default(cuid())
+  productId  String
+  storageKey String
+  url        String
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, sortOrder])
+  @@map("product_images")
+}
+
+model AvailabilityBlock {
+  id        String   @id @default(cuid())
+  productId String
+  startAt   DateTime
+  endAt     DateTime
+  reason    String?
+  createdAt DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, startAt, endAt])
+  @@map("availability_blocks")
+}
+
+model Booking {
+  id               String        @id @default(cuid())
+  renterId         String
+  ownerId          String
+  productId        String
+  status           BookingStatus @default(PENDING_OWNER)
+  startAt          DateTime
+  endAt            DateTime
+  rentalDays       Int
+  // Price snapshots — immutable after creation
+  pricePerDay      Int
+  subtotal         Int
+  serviceFee       Int
+  grandTotal       Int
+  depositAmount    Int           @default(0)
+  renterNote       String?
+  ownerNote        String?
+  rejectionReason  String?
+  cancellationNote String?
+  paymentDeadline  DateTime?
+  approvedAt       DateTime?
+  paidAt           DateTime?
+  cancelledAt      DateTime?
+  expiredAt        DateTime?
+  completedAt      DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  renter           User              @relation("BookingRenter", fields: [renterId], references: [id])
+  owner            User              @relation("BookingOwner", fields: [ownerId], references: [id])
+  product          Product           @relation(fields: [productId], references: [id])
+  payments         Payment[]
+  deposit          Deposit?
+  handovers        Handover[]
+  returnInspection ReturnInspection?
+  dispute          Dispute?
+  reviews          Review[]
+  payoutRecord     PayoutRecord?
+
+  @@index([productId, startAt, endAt])
+  @@index([renterId, status])
+  @@index([ownerId, status])
+  @@index([status, createdAt])
+  @@map("bookings")
+}
+
+model Payment {
+  id             String         @id @default(cuid())
+  bookingId      String
+  purpose        PaymentPurpose
+  status         PaymentStatus  @default(UNPAID)
+  amount         Int
+  idempotencyKey String         @unique
+  paidAt         DateTime?
+  expiredAt      DateTime?
+  failedAt       DateTime?
+  refundedAt     DateTime?
+  refundAmount   Int?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  booking Booking        @relation(fields: [bookingId], references: [id])
+  events  PaymentEvent[]
+
+  @@index([bookingId, purpose, status])
+  @@map("payments")
+}
+
+model PaymentEvent {
+  id        String   @id @default(cuid())
+  paymentId String
+  eventType String
+  eventKey  String   @unique
+  payload   Json?
+  createdAt DateTime @default(now())
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([paymentId, createdAt])
+  @@map("payment_events")
+}
+
+model Deposit {
+  id              String       @id @default(cuid())
+  bookingId       String       @unique
+  status          DepositStatus @default(PENDING)
+  amount          Int
+  deductedAmount  Int           @default(0)
+  deductionReason String?
+  evidenceKeys    String[]
+  releasedAt      DateTime?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+
+  @@map("deposits")
+}
+
+model Handover {
+  id           String         @id @default(cuid())
+  bookingId    String
+  status       HandoverStatus @default(PENDING)
+  location     String?
+  notes        String?
+  evidenceKeys String[]
+  confirmedAt  DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+
+  @@index([bookingId])
+  @@map("handovers")
+}
+
+model ReturnInspection {
+  id           String       @id @default(cuid())
+  bookingId    String       @unique
+  status       ReturnStatus @default(PENDING)
+  damageFound  Boolean      @default(false)
+  damageNotes  String?
+  evidenceKeys String[]
+  inspectedAt  DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+
+  @@map("return_inspections")
+}
+
+model Dispute {
+  id             String        @id @default(cuid())
+  bookingId      String        @unique
+  openedById     String
+  assignedToId   String?
+  status         DisputeStatus @default(OPEN)
+  reason         String
+  description    String
+  evidenceKeys   String[]
+  resolutionNote String?
+  resolvedAt     DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  booking    Booking @relation(fields: [bookingId], references: [id])
+  openedBy   User    @relation("DisputeOpener", fields: [openedById], references: [id])
+  assignedTo User?   @relation("DisputeAssignee", fields: [assignedToId], references: [id])
+
+  @@index([status, createdAt])
+  @@map("disputes")
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  bookingId String
+  authorId  String
+  targetId  String
+  rating    Int // 1-5
+  comment   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+  author  User    @relation("ReviewAuthor", fields: [authorId], references: [id])
+  target  User    @relation("ReviewTarget", fields: [targetId], references: [id])
+
+  @@unique([bookingId, authorId])
+  @@index([targetId, createdAt])
+  @@map("reviews")
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  type      NotificationType
+  title     String
+  body      String
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String
+  action     String
+  entityType String
+  entityId   String
+  metadata   Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  actor User @relation(fields: [actorId], references: [id])
+
+  @@index([entityType, entityId, createdAt])
+  @@index([actorId, createdAt])
+  @@map("audit_logs")
+}
+
+model PayoutRecord {
+  id        String       @id @default(cuid())
+  bookingId String       @unique
+  ownerId   String
+  amount    Int
+  status    PayoutStatus @default(PENDING)
+  notes     String?
+  processedAt DateTime?
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+  owner   User    @relation(fields: [ownerId], references: [id])
+
+  @@index([ownerId, status])
+  @@map("payout_records")
+}

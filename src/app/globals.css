@@ -1,0 +1,153 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222 47% 11%;
+  }
+
+  body {
+    @apply font-sans text-text-primary bg-surface antialiased;
+  }
+
+  /* Comfortable focus states */
+  *:focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-500 rounded-sm;
+  }
+}
+
+@layer components {
+  .container-page {
+    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg font-medium
+           transition-colors duration-150 ease-in-out
+           focus-visible:outline-2 focus-visible:outline-offset-2
+           disabled:opacity-50 disabled:cursor-not-allowed
+           text-sm px-4 py-2.5;
+  }
+
+  .btn-primary {
+    @apply btn bg-brand-600 text-white hover:bg-brand-700
+           focus-visible:outline-brand-600 active:bg-brand-800;
+  }
+
+  .btn-secondary {
+    @apply btn bg-white text-text-primary border border-border
+           hover:bg-surface-secondary focus-visible:outline-brand-500
+           active:bg-surface-tertiary;
+  }
+
+  .btn-danger {
+    @apply btn bg-status-danger text-white hover:bg-red-700
+           focus-visible:outline-status-danger;
+  }
+
+  .btn-ghost {
+    @apply btn bg-transparent text-text-secondary hover:bg-surface-tertiary
+           focus-visible:outline-brand-500;
+  }
+
+  .btn-sm {
+    @apply text-caption px-3 py-1.5;
+  }
+
+  .btn-lg {
+    @apply text-body px-6 py-3;
+  }
+
+  .input-field {
+    @apply w-full rounded-lg border border-border bg-white px-3.5 py-2.5
+           text-body text-text-primary placeholder:text-text-tertiary
+           transition-colors duration-150
+           hover:border-border-strong
+           focus:border-brand-500 focus:ring-1 focus:ring-brand-500
+           focus:outline-none
+           disabled:bg-surface-tertiary disabled:cursor-not-allowed;
+  }
+
+  .input-error {
+    @apply border-status-danger focus:border-status-danger focus:ring-status-danger;
+  }
+
+  .label {
+    @apply block text-label text-text-primary mb-1.5;
+  }
+
+  .error-text {
+    @apply text-caption text-status-danger mt-1;
+  }
+
+  .card {
+    @apply bg-white rounded-card border border-border shadow-card;
+  }
+
+  .card-hover {
+    @apply card transition-shadow duration-200 hover:shadow-card-hover;
+  }
+
+  .badge {
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5
+           text-xs font-medium;
+  }
+
+  .badge-success {
+    @apply badge bg-status-success-bg text-status-success;
+  }
+
+  .badge-warning {
+    @apply badge bg-status-warning-bg text-status-warning;
+  }
+
+  .badge-danger {
+    @apply badge bg-status-danger-bg text-status-danger;
+  }
+
+  .badge-info {
+    @apply badge bg-status-info-bg text-status-info;
+  }
+
+  .badge-neutral {
+    @apply badge bg-surface-tertiary text-text-secondary;
+  }
+
+  .skeleton {
+    @apply animate-pulse bg-surface-tertiary rounded;
+  }
+
+  /* Typography helpers */
+  .text-h1 { @apply text-4xl font-bold tracking-tight; }
+  .text-h2 { @apply text-2xl font-bold; }
+  .text-h3 { @apply text-xl font-semibold; }
+  .text-h4 { @apply text-lg font-semibold; }
+  .text-body { @apply text-sm; }
+  .text-label { @apply text-sm font-medium; }
+  .text-caption { @apply text-xs; }
+
+  /* Status text color helpers */
+  .text-status-success-text { @apply text-green-700; }
+  .text-status-warning-text { @apply text-yellow-700; }
+  .text-status-danger-text { @apply text-red-700; }
+  .text-status-info-text { @apply text-blue-700; }
+
+  /* Status border helpers */
+  .border-status-danger-border { @apply border-red-200; }
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

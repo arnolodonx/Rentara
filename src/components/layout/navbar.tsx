@@ -1,0 +1,199 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useSession, signOut } from "next-auth/react";
+import { useState, useRef, useEffect } from "react";
+import {
+  Search, Bell, Menu, X, User, ChevronDown,
+  Package, LogOut, LayoutDashboard, Shield,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+
+export function Navbar() {
+  const { data: session } = useSession();
+  const pathname = usePathname();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const user = session?.user;
+
+  useEffect(() => {
+    function handleClick(e: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setDropdownOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, []);
+
+  useEffect(() => { setMobileOpen(false); }, [pathname]);
+
+  return (
+    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-border">
+      <div className="container-page">
+        <div className="flex items-center justify-between h-16">
+          {/* Logo */}
+          <Link href="/" className="flex items-center gap-2 font-bold text-xl text-brand-700">
+            <Package className="h-6 w-6" />
+            <span>Rentara</span>
+          </Link>
+
+          {/* Desktop nav */}
+          <nav className="hidden md:flex items-center gap-6">
+            <Link
+              href="/marketplace"
+              className={cn("text-sm font-medium transition-colors hover:text-brand-600",
+                pathname === "/marketplace" ? "text-brand-600" : "text-text-secondary"
+              )}
+            >
+              Marketplace
+            </Link>
+            {user && (
+              <Link
+                href="/products/new"
+                className="text-sm font-medium text-text-secondary hover:text-brand-600 transition-colors"
+              >
+                Sewakan Barang
+              </Link>
+            )}
+          </nav>
+
+          {/* Desktop right */}
+          <div className="hidden md:flex items-center gap-3">
+            {user ? (
+              <>
+                <Link
+                  href="/notifications"
+                  className="p-2 rounded-lg hover:bg-surface-tertiary transition-colors relative"
+                  aria-label="Notifikasi"
+                >
+                  <Bell className="h-5 w-5 text-text-secondary" />
+                </Link>
+                <div className="relative" ref={dropdownRef}>
+                  <button
+                    onClick={() => setDropdownOpen(!dropdownOpen)}
+                    className="flex items-center gap-2 p-1.5 rounded-lg hover:bg-surface-tertiary transition-colors"
+                  >
+                    <div className="h-8 w-8 rounded-full bg-brand-100 flex items-center justify-center">
+                      <User className="h-4 w-4 text-brand-600" />
+                    </div>
+                    <span className="text-sm font-medium text-text-primary max-w-[120px] truncate">
+                      {user.name}
+                    </span>
+                    <ChevronDown className="h-4 w-4 text-text-tertiary" />
+                  </button>
+                  {dropdownOpen && (
+                    <div className="absolute right-0 mt-2 w-56 bg-white rounded-card border border-border shadow-modal py-1 animate-fade-in">
+                      <div className="px-4 py-2 border-b border-border">
+                        <p className="text-sm font-medium truncate">{user.name}</p>
+                        <p className="text-caption text-text-tertiary truncate">{user.email}</p>
+                      </div>
+                      <Link href="/dashboard" className="dropdown-item" onClick={() => setDropdownOpen(false)}>
+                        <LayoutDashboard className="h-4 w-4" /> Dashboard
+                      </Link>
+                      <Link href="/my-products" className="dropdown-item" onClick={() => setDropdownOpen(false)}>
+                        <Package className="h-4 w-4" /> Produk Saya
+                      </Link>
+                      <Link href="/profile" className="dropdown-item" onClick={() => setDropdownOpen(false)}>
+                        <User className="h-4 w-4" /> Profil
+                      </Link>
+                      {user.role === "ADMIN" && (
+                        <>
+                          <div className="border-t border-border my-1" />
+                          <Link href="/admin" className="dropdown-item text-brand-600" onClick={() => setDropdownOpen(false)}>
+                            <Shield className="h-4 w-4" /> Admin Dashboard
+                          </Link>
+                        </>
+                      )}
+                      <div className="border-t border-border my-1" />
+                      <button
+                        onClick={() => signOut({ callbackUrl: "/" })}
+                        className="dropdown-item text-status-danger w-full"
+                      >
+                        <LogOut className="h-4 w-4" /> Keluar
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : (
+              <>
+                <Link href="/login" className="btn-ghost text-sm px-4 py-2">
+                  Masuk
+                </Link>
+                <Link href="/register" className="btn-primary text-sm px-4 py-2.5 inline-flex items-center gap-2 rounded-lg font-medium">
+                  Daftar
+                </Link>
+              </>
+            )}
+          </div>
+
+          {/* Mobile hamburger */}
+          <button
+            onClick={() => setMobileOpen(!mobileOpen)}
+            className="md:hidden p-2 rounded-lg hover:bg-surface-tertiary"
+            aria-label={mobileOpen ? "Tutup menu" : "Buka menu"}
+          >
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile menu */}
+      {mobileOpen && (
+        <div className="md:hidden border-t border-border bg-white animate-fade-in">
+          <div className="container-page py-4 space-y-2">
+            <Link href="/marketplace" className="mobile-nav-link">Marketplace</Link>
+            {user ? (
+              <>
+                <Link href="/products/new" className="mobile-nav-link">Sewakan Barang</Link>
+                <Link href="/dashboard" className="mobile-nav-link">Dashboard</Link>
+                <Link href="/my-products" className="mobile-nav-link">Produk Saya</Link>
+                <Link href="/notifications" className="mobile-nav-link">Notifikasi</Link>
+                <Link href="/profile" className="mobile-nav-link">Profil</Link>
+                {user.role === "ADMIN" && (
+                  <Link href="/admin" className="mobile-nav-link text-brand-600">Admin Dashboard</Link>
+                )}
+                <button
+                  onClick={() => signOut({ callbackUrl: "/" })}
+                  className="mobile-nav-link text-status-danger w-full text-left"
+                >
+                  Keluar
+                </button>
+              </>
+            ) : (
+              <div className="flex gap-3 pt-2">
+                <Link href="/login" className="btn-secondary flex-1 text-center">Masuk</Link>
+                <Link href="/register" className="btn-primary flex-1 text-center">Daftar</Link>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      <style jsx>{`
+        .dropdown-item {
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
+          padding: 0.5rem 1rem;
+          font-size: 0.875rem;
+          color: var(--tw-text-opacity, #475569);
+          transition: background-color 0.15s;
+        }
+        .dropdown-item:hover {
+          background-color: #f8fafc;
+        }
+        .mobile-nav-link {
+          display: block;
+          padding: 0.625rem 0;
+          font-size: 0.9375rem;
+          font-weight: 500;
+          color: #0f172a;
+        }
+      `}</style>
+    </header>
+  );
+}
