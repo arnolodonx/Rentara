@@ -13,9 +13,7 @@ export default function HomePage() {
               <span className="text-brand-600">Sesama Mahasiswa</span>
             </h1>
             <p className="text-body md:text-lg text-text-secondary mb-8 max-w-xl mx-auto">
-              Rentara mempertemukan mahasiswa yang butuh perlengkapan sementara
-              dengan pemilik barang di lingkungan kampus. Transparan, terstruktur,
-              dan mudah digunakan.
+             Temukan dan sewa berbagai perlengkapan dari mahasiswa di kampus sendiri maupun kampus lain. Mudah, praktis, dan terpercaya.
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Link
