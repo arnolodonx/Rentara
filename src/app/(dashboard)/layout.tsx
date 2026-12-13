@@ -16,7 +16,7 @@ const userLinks = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/my-products", label: "Produk Saya", icon: Package },
   { href: "/owner-bookings", label: "Pesanan Masuk", icon: CalendarCheck },
-  { href: "/my-rentals", label: "Sewaanku ", icon: ShoppingBag },
+  { href: "/my-rentals", label: "Kelola Sewa", icon: ShoppingBag },
   { href: "/notifications", label: "Notifikasi", icon: Bell },
   { href: "/profile", label: "Profil", icon: User },
 ];
