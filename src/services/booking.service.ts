@@ -124,7 +124,7 @@ export async function getBookingById(id: string) {
     where: { id },
     include: {
       product: { include: { images: { orderBy: { sortOrder: "asc" }, take: 3 }, category: true } },
-      renter: { select: { id: true, name: true, email: true, avatarUrl: true, phone: true } },
+      renter: { select: { id: true, name: true, email: true, avatarUrl: true, phone: true, address: true } },
       owner: { select: { id: true, name: true, email: true, avatarUrl: true, phone: true } },
       payments: { include: { events: true }, orderBy: { createdAt: "desc" } },
       deposit: true,

@@ -157,6 +157,7 @@ model User {
   email        String        @unique
   passwordHash String
   phone        String?
+  address      String?
   avatarUrl    String?
   bio          String?
   role         Role          @default(USER)

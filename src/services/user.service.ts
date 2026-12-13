@@ -16,11 +16,14 @@ export async function getUserByEmail(email: string) {
 
 export async function updateProfile(
   userId: string,
-  data: { name?: string; email?: string; phone?: string; bio?: string; universityId?: string; studentId?: string }
+  data: { name?: string; email?: string; phone?: string; address?: string; bio?: string; universityId?: string; studentId?: string }
 ) {
   return prisma.user.update({
     where: { id: userId },
-    data,
+    data: {
+      ...data,
+      ...(data.address !== undefined ? { address: data.address || null } : {}),
+    },
     include: { university: true },
   });
 }

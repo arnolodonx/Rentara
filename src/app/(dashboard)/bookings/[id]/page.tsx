@@ -47,7 +47,7 @@ type BookingDetail = {
     images: { url: string }[];
     category: { name: string };
   };
-  renter: { id: string; name: string; email: string; phone?: string; avatarUrl?: string };
+  renter: { id: string; name: string; email: string; phone?: string; address?: string | null; avatarUrl?: string };
   owner: { id: string; name: string; email: string; phone?: string; avatarUrl?: string };
   payments: { id: string; status: string; amount: number; purpose: string; paidAt?: string }[];
   deposit?: { id: string; status: string; amount: number; deductedAmount: number };
@@ -287,6 +287,9 @@ export default function BookingDetailPage({ params }: { params: { id: string } }
               <p className="text-xs text-text-tertiary uppercase tracking-wide">Penyewa</p>
               <p className="font-medium text-text-primary">{booking.renter.name}</p>
               <p className="text-sm text-text-secondary">{booking.renter.email}</p>
+              {booking.renter.address && (
+                <p className="text-xs text-text-secondary mt-0.5">Alamat: {booking.renter.address}</p>
+              )}
             </div>
           </div>
           <div className="flex items-center gap-3">

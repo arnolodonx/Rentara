@@ -51,6 +51,12 @@ export const updateProfileSchema = z.object({
     .regex(/^(\+62|08)\d{8,13}$/, "Format nomor telepon tidak valid")
     .optional()
     .or(z.literal("")),
+  address: z
+    .string()
+    .max(300, "Alamat maksimal 300 karakter")
+    .trim()
+    .optional()
+    .or(z.literal("")),
   bio: z.string().max(500, "Bio maksimal 500 karakter").optional(),
   universityId: z.string().cuid().optional(),
   studentId: z.string().max(50).optional(),

@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { useToast } from "@/components/ui/toast";
-import { Shield, Mail, Camera, Upload, Trash2, Check, X } from "lucide-react";
+import { Shield, Mail, MapPin, Camera, Upload, Trash2, Check, X } from "lucide-react";
 
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024; // 2 MB
 const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -29,7 +29,7 @@ export default function ProfilePage() {
   const [avatarSaving, setAvatarSaving] = useState(false);
   const [avatarDeleting, setAvatarDeleting] = useState(false);
   const [profile, setProfile] = useState<any>(null);
-  const [form, setForm] = useState({ name: "", email: "", phone: "", bio: "" });
+  const [form, setForm] = useState({ name: "", email: "", phone: "", address: "", bio: "" });
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
@@ -51,6 +51,7 @@ export default function ProfilePage() {
           name: data.data.name || "",
           email: data.data.email || "",
           phone: data.data.phone || "",
+          address: data.data.address || "",
           bio: data.data.bio || "",
         });
       }
@@ -250,6 +251,12 @@ export default function ProfilePage() {
                 <Mail className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">{profile.email}</span>
               </div>
+              {profile.address && (
+                <div className="flex items-start gap-2 text-caption text-text-secondary mt-0.5">
+                  <MapPin className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                  <span className="line-clamp-2">{profile.address}</span>
+                </div>
+              )}
               <div className="mt-1.5 flex flex-wrap items-center gap-2">
                 {profile.status === "ACTIVE" ? (
                   <span className="badge-success">
@@ -391,6 +398,15 @@ export default function ProfilePage() {
           value={form.phone}
           onChange={(e) => setForm({ ...form, phone: e.target.value })}
           placeholder="08xxxxxxxxxx"
+        />
+        <Textarea
+          label="Alamat"
+          value={form.address}
+          onChange={(e) => setForm({ ...form, address: e.target.value })}
+          maxLength={300}
+          rows={2}
+          showCount
+          placeholder="Contoh: Jl. Margonda Raya No. 10, Depok / Kos Melati"
         />
         <Textarea
           label="Bio"
