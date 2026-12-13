@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { formatRupiah, formatDate, conditionLabels } from "@/lib/utils";
-import { MapPin, User, Calendar, Shield, Star } from "lucide-react";
+import { MapPin, Calendar, Shield, Star } from "lucide-react";
+import { UserAvatar } from "@/components/ui/user-avatar";
 import { BookingForm } from "./booking-form";
 
 export default async function ProductDetailPage({ params }: { params: { slug: string } }) {
@@ -79,9 +80,7 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
           <div className="card p-6">
             <h2 className="text-h4 mb-4">Pemilik</h2>
             <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-full bg-brand-100 flex items-center justify-center">
-                <User className="h-6 w-6 text-brand-600" />
-              </div>
+              <UserAvatar src={product.owner.avatarUrl} name={product.owner.name} size="lg" />
               <div>
                 <p className="font-medium text-text-primary">{product.owner.name}</p>
                 <div className="flex items-center gap-3 text-caption text-text-secondary">

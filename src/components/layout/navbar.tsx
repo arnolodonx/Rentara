@@ -9,6 +9,7 @@ import {
   Package, LogOut, LayoutDashboard, Shield,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { UserAvatar } from "@/components/ui/user-avatar";
 
 export function Navbar() {
   const { data: session } = useSession();
@@ -76,9 +77,7 @@ export function Navbar() {
                     onClick={() => setDropdownOpen(!dropdownOpen)}
                     className="flex items-center gap-2 p-1.5 rounded-lg hover:bg-surface-tertiary transition-colors"
                   >
-                    <div className="h-8 w-8 rounded-full bg-brand-100 flex items-center justify-center">
-                      <User className="h-4 w-4 text-brand-600" />
-                    </div>
+                    <UserAvatar src={user.image} name={user.name} size="sm" />
                     <span className="text-sm font-medium text-text-primary max-w-[120px] truncate">
                       {user.name}
                     </span>
@@ -86,9 +85,12 @@ export function Navbar() {
                   </button>
                   {dropdownOpen && (
                     <div className="absolute right-0 mt-2 w-56 bg-white rounded-card border border-border shadow-modal py-1 animate-fade-in">
-                      <div className="px-4 py-2 border-b border-border">
-                        <p className="text-sm font-medium truncate">{user.name}</p>
-                        <p className="text-caption text-text-tertiary truncate">{user.email}</p>
+                      <div className="px-4 py-2.5 border-b border-border flex items-center gap-2.5">
+                        <UserAvatar src={user.image} name={user.name} size="sm" />
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium truncate">{user.name}</p>
+                          <p className="text-caption text-text-tertiary truncate">{user.email}</p>
+                        </div>
                       </div>
                       <Link href="/dashboard" className="dropdown-item" onClick={() => setDropdownOpen(false)}>
                         <LayoutDashboard className="h-4 w-4" /> Dashboard
@@ -148,6 +150,13 @@ export function Navbar() {
             <Link href="/marketplace" className="mobile-nav-link">Marketplace</Link>
             {user ? (
               <>
+                <div className="flex items-center gap-3 pb-2 mb-1 border-b border-border">
+                  <UserAvatar src={user.image} name={user.name} size="md" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-text-primary truncate">{user.name}</p>
+                    <p className="text-xs text-text-tertiary truncate">{user.email}</p>
+                  </div>
+                </div>
                 <Link href="/products/new" className="mobile-nav-link">Sewakan Barang</Link>
                 <Link href="/dashboard" className="mobile-nav-link">Dashboard</Link>
                 <Link href="/my-products" className="mobile-nav-link">Produk Saya</Link>

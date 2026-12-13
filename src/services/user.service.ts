@@ -25,6 +25,14 @@ export async function updateProfile(
   });
 }
 
+export async function updateAvatarUrl(userId: string, avatarUrl: string | null) {
+  return prisma.user.update({
+    where: { id: userId },
+    data: { avatarUrl },
+    select: { id: true, avatarUrl: true },
+  });
+}
+
 export async function getUserStats(userId: string) {
   const [productCount, rentalCount, reviewCount] = await Promise.all([
     prisma.product.count({ where: { ownerId: userId } }),

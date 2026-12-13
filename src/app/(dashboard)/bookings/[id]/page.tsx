@@ -16,6 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { StarRating } from "@/components/ui/star-rating";
 import { useToast } from "@/components/ui/toast";
 import { SkeletonCard } from "@/components/ui/skeleton";
+import { UserAvatar } from "@/components/ui/user-avatar";
 import {
   formatRupiah, formatDate, formatDateTime, formatRelative,
   bookingStatusLabels, depositStatusLabels,
@@ -279,16 +280,22 @@ export default function BookingDetailPage({ params }: { params: { id: string } }
       {/* Parties */}
       <div className="card p-4 space-y-3">
         <h2 className="font-semibold text-text-primary">Pihak Terlibat</h2>
-        <div className="flex gap-4 flex-wrap">
-          <div>
-            <p className="text-xs text-text-tertiary uppercase tracking-wide">Penyewa</p>
-            <p className="font-medium text-text-primary">{booking.renter.name}</p>
-            <p className="text-sm text-text-secondary">{booking.renter.email}</p>
+        <div className="flex gap-6 flex-wrap">
+          <div className="flex items-center gap-3">
+            <UserAvatar src={booking.renter.avatarUrl} name={booking.renter.name} size="md" />
+            <div>
+              <p className="text-xs text-text-tertiary uppercase tracking-wide">Penyewa</p>
+              <p className="font-medium text-text-primary">{booking.renter.name}</p>
+              <p className="text-sm text-text-secondary">{booking.renter.email}</p>
+            </div>
           </div>
-          <div>
-            <p className="text-xs text-text-tertiary uppercase tracking-wide">Pemilik</p>
-            <p className="font-medium text-text-primary">{booking.owner.name}</p>
-            <p className="text-sm text-text-secondary">{booking.owner.email}</p>
+          <div className="flex items-center gap-3">
+            <UserAvatar src={booking.owner.avatarUrl} name={booking.owner.name} size="md" />
+            <div>
+              <p className="text-xs text-text-tertiary uppercase tracking-wide">Pemilik</p>
+              <p className="font-medium text-text-primary">{booking.owner.name}</p>
+              <p className="text-sm text-text-secondary">{booking.owner.email}</p>
+            </div>
           </div>
         </div>
       </div>

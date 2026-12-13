@@ -71,11 +71,22 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     }),
   ],
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger }) {
       if (user) {
         token.id = user.id as string;
         token.role = user.role;
         token.status = user.status;
+        token.picture = user.image ?? null;
+      } else if (trigger === "update" && token.id) {
+        const freshUser = await prisma.user.findUnique({
+          where: { id: token.id },
+          select: { name: true, status: true, avatarUrl: true },
+        });
+        if (freshUser) {
+          token.name = freshUser.name;
+          token.status = freshUser.status;
+          token.picture = freshUser.avatarUrl ?? null;
+        }
       }
       return token;
     },
@@ -84,6 +95,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         session.user.id = token.id;
         session.user.role = token.role;
         session.user.status = token.status;
+        session.user.name = (token.name as string | undefined) ?? session.user.name;
+        session.user.image = (token.picture as string | null | undefined) ?? null;
       }
       return session;
     },
