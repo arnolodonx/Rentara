@@ -80,10 +80,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       } else if (trigger === "update" && token.id) {
         const freshUser = await prisma.user.findUnique({
           where: { id: token.id },
-          select: { name: true, status: true, avatarUrl: true },
+          select: { name: true, email: true, status: true, avatarUrl: true },
         });
         if (freshUser) {
           token.name = freshUser.name;
+          token.email = freshUser.email;
           token.status = freshUser.status;
           token.picture = freshUser.avatarUrl ?? null;
         }
@@ -96,6 +97,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         session.user.role = token.role;
         session.user.status = token.status;
         session.user.name = (token.name as string | undefined) ?? session.user.name;
+        session.user.email = (token.email as string | undefined) ?? session.user.email;
         session.user.image = (token.picture as string | null | undefined) ?? null;
       }
       return session;

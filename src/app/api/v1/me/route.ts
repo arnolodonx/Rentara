@@ -29,6 +29,13 @@ export async function PATCH(request: NextRequest) {
     const parsed = updateProfileSchema.safeParse(body);
     if (!parsed.success) return validationError(parsed.error);
 
+    if (parsed.data.email) {
+      const existing = await userService.getUserByEmail(parsed.data.email);
+      if (existing && existing.id !== user!.id) {
+        return errorResponse("EMAIL_EXISTS", "Email sudah digunakan oleh akun lain.", 409);
+      }
+    }
+
     const updated = await userService.updateProfile(user!.id, parsed.data);
     const { passwordHash, ...safeUser } = updated;
     return successResponse(safeUser);

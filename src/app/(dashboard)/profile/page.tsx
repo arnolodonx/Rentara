@@ -29,7 +29,7 @@ export default function ProfilePage() {
   const [avatarSaving, setAvatarSaving] = useState(false);
   const [avatarDeleting, setAvatarDeleting] = useState(false);
   const [profile, setProfile] = useState<any>(null);
-  const [form, setForm] = useState({ name: "", phone: "", bio: "" });
+  const [form, setForm] = useState({ name: "", email: "", phone: "", bio: "" });
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
@@ -49,6 +49,7 @@ export default function ProfilePage() {
         setProfile(data.data);
         setForm({
           name: data.data.name || "",
+          email: data.data.email || "",
           phone: data.data.phone || "",
           bio: data.data.bio || "",
         });
@@ -374,6 +375,14 @@ export default function ProfilePage() {
           label="Nama Lengkap"
           value={form.name}
           onChange={(e) => setForm({ ...form, name: e.target.value })}
+          required
+        />
+        <Input
+          label="Email"
+          type="email"
+          value={form.email}
+          onChange={(e) => setForm({ ...form, email: e.target.value })}
+          placeholder="nama@email.com"
           required
         />
         <Input

@@ -16,7 +16,7 @@ export async function getUserByEmail(email: string) {
 
 export async function updateProfile(
   userId: string,
-  data: { name?: string; phone?: string; bio?: string; universityId?: string; studentId?: string }
+  data: { name?: string; email?: string; phone?: string; bio?: string; universityId?: string; studentId?: string }
 ) {
   return prisma.user.update({
     where: { id: userId },

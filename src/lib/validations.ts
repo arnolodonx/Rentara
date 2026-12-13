@@ -40,6 +40,12 @@ export const updateProfileSchema = z.object({
     .max(100, "Nama maksimal 100 karakter")
     .trim()
     .optional(),
+  email: z
+    .string()
+    .email("Format email tidak valid")
+    .max(255, "Email terlalu panjang")
+    .transform((v) => v.toLowerCase().trim())
+    .optional(),
   phone: z
     .string()
     .regex(/^(\+62|08)\d{8,13}$/, "Format nomor telepon tidak valid")
