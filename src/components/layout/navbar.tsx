@@ -6,7 +6,7 @@ import { useSession, signOut } from "next-auth/react";
 import { useState, useRef, useEffect } from "react";
 import {
   Search, Bell, Menu, X, User, ChevronDown,
-  Package, LogOut, LayoutDashboard, Shield,
+  Package, LogOut, LayoutDashboard, Shield, Wallet,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { UserAvatar } from "@/components/ui/user-avatar";
@@ -98,6 +98,9 @@ export function Navbar() {
                       <Link href="/my-products" className="dropdown-item" onClick={() => setDropdownOpen(false)}>
                         <Package className="h-4 w-4" /> Produk Saya
                       </Link>
+                      <Link href="/earnings" className="dropdown-item" onClick={() => setDropdownOpen(false)}>
+                        <Wallet className="h-4 w-4" /> Pendapatan
+                      </Link>
                       <Link href="/profile" className="dropdown-item" onClick={() => setDropdownOpen(false)}>
                         <User className="h-4 w-4" /> Profil
                       </Link>
@@ -160,6 +163,7 @@ export function Navbar() {
                 <Link href="/products/new" className="mobile-nav-link">Sewakan Barang</Link>
                 <Link href="/dashboard" className="mobile-nav-link">Dashboard</Link>
                 <Link href="/my-products" className="mobile-nav-link">Produk Saya</Link>
+                <Link href="/earnings" className="mobile-nav-link">Pendapatan</Link>
                 <Link href="/notifications" className="mobile-nav-link">Notifikasi</Link>
                 <Link href="/profile" className="mobile-nav-link">Profil</Link>
                 {user.role === "ADMIN" && (

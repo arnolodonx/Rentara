@@ -2,10 +2,9 @@
 
 import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
-import { Package, ShoppingBag, CalendarCheck, Star } from "lucide-react";
+import { Package, ShoppingBag, CalendarCheck, Star, Wallet } from "lucide-react";
 import Link from "next/link";
 import { SkeletonCard } from "@/components/ui/skeleton";
-import { EarningsSection } from "@/components/dashboard/earnings-section";
 
 export default function DashboardPage() {
   const { data: session } = useSession();
@@ -93,9 +92,6 @@ export default function DashboardPage() {
         ))}
       </div>
 
-      {/* Owner Earnings Dashboard */}
-      <EarningsSection />
-
       {/* Quick actions */}
       <div className="card p-6">
         <h2 className="text-h4 mb-4">Aksi Cepat</h2>
@@ -108,6 +104,9 @@ export default function DashboardPage() {
           </Link>
           <Link href="/owner-bookings" className="btn-secondary">
             <CalendarCheck className="h-4 w-4" /> Lihat Pesanan Masuk
+          </Link>
+          <Link href="/earnings" className="btn-secondary">
+            <Wallet className="h-4 w-4" /> Lihat Pendapatan
           </Link>
         </div>
       </div>

@@ -19,7 +19,7 @@ import { SkeletonTable } from "@/components/ui/skeleton";
 import { EarningsChart } from "./earnings-chart";
 import type { EarningsPeriod, OwnerEarningsResult } from "@/services/earnings.service";
 
-export function EarningsSection() {
+export function EarningsSection({ pageTitle = false }: { pageTitle?: boolean } = {}) {
   const [period, setPeriod] = useState<EarningsPeriod>("daily");
   const [page, setPage] = useState(1);
   const [data, setData] = useState<OwnerEarningsResult | null>(null);
@@ -116,9 +116,15 @@ export function EarningsSection() {
     <section className="space-y-6" aria-labelledby="earnings-heading">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
         <div>
-          <h2 id="earnings-heading" className="text-h3 text-text-primary">
-            Informasi Pendapatan
-          </h2>
+          {pageTitle ? (
+            <h1 id="earnings-heading" className="text-h2 text-text-primary">
+              Informasi Pendapatan
+            </h1>
+          ) : (
+            <h2 id="earnings-heading" className="text-h3 text-text-primary">
+              Informasi Pendapatan
+            </h2>
+          )}
           <p className="text-body text-text-secondary">
             Pantau pemasukan bersih Anda dari transaksi penyewaan yang sudah selesai dan dibayar.
           </p>

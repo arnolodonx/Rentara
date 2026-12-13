@@ -15,8 +15,7 @@ export default function DashboardLoading() {
           <div key={i} className="skeleton h-24 rounded-card" />
         ))}
       </div>
-      <div className="skeleton h-72 rounded-card" />
-      <div className="skeleton h-56 rounded-card" />
+      <div className="skeleton h-40 rounded-card" />
     </div>
   );
 }

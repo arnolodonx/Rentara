@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import {
-  LayoutDashboard, Package, CalendarCheck, ShoppingBag,
+  LayoutDashboard, Package, CalendarCheck, ShoppingBag, Wallet,
   Bell, User, Shield, Users, FileCheck, AlertTriangle,
   ClipboardList, Menu, X,
 } from "lucide-react";
@@ -16,7 +16,8 @@ const userLinks = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/my-products", label: "Produk Saya", icon: Package },
   { href: "/owner-bookings", label: "Pesanan Masuk", icon: CalendarCheck },
-  { href: "/my-rentals", label: "Kelola Sewa", icon: ShoppingBag },
+  { href: "/earnings", label: "Pendapatan", icon: Wallet },
+  { href: "/my-rentals", label: "Kelola Sewa ", icon: ShoppingBag },
   { href: "/notifications", label: "Notifikasi", icon: Bell },
   { href: "/profile", label: "Profil", icon: User },
 ];
