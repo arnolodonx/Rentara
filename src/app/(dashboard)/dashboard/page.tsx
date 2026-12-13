@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Package, ShoppingBag, CalendarCheck, Star } from "lucide-react";
 import Link from "next/link";
 import { SkeletonCard } from "@/components/ui/skeleton";
+import { EarningsSection } from "@/components/dashboard/earnings-section";
 
 export default function DashboardPage() {
   const { data: session } = useSession();
@@ -91,6 +92,9 @@ export default function DashboardPage() {
           </Link>
         ))}
       </div>
+
+      {/* Owner Earnings Dashboard */}
+      <EarningsSection />
 
       {/* Quick actions */}
       <div className="card p-6">
