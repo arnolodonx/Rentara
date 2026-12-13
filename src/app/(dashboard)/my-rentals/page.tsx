@@ -56,7 +56,7 @@ function MyRentalsContent() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-text-primary">Sewaan Saya</h1>
+        <h1 className="text-2xl font-bold text-text-primary">Sewaanku</h1>
         <p className="text-text-secondary mt-1">Riwayat dan status sewa perlengkapan Anda.</p>
       </div>
 
