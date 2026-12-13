@@ -80,6 +80,9 @@ async function main() {
       status: "ACTIVE",
       universityId: universities[0].id,
       studentId: "2021010001",
+      latitude: -6.3627,
+      longitude: 106.827,
+      locationUpdatedAt: new Date(),
     },
   });
 
@@ -96,6 +99,9 @@ async function main() {
       status: "ACTIVE",
       universityId: universities[1].id,
       studentId: "2021020001",
+      latitude: -6.8915,
+      longitude: 107.6107,
+      locationUpdatedAt: new Date(),
     },
   });
 
@@ -112,6 +118,9 @@ async function main() {
       status: "ACTIVE",
       universityId: universities[2].id,
       studentId: "2021030001",
+      latitude: -7.7714,
+      longitude: 110.3775,
+      locationUpdatedAt: new Date(),
     },
   });
 

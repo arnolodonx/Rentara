@@ -33,34 +33,57 @@ export const loginSchema = z.object({
   password: z.string().min(1, "Password tidak boleh kosong"),
 });
 
-export const updateProfileSchema = z.object({
-  name: z
-    .string()
-    .min(2, "Nama minimal 2 karakter")
-    .max(100, "Nama maksimal 100 karakter")
-    .trim()
-    .optional(),
-  email: z
-    .string()
-    .email("Format email tidak valid")
-    .max(255, "Email terlalu panjang")
-    .transform((v) => v.toLowerCase().trim())
-    .optional(),
-  phone: z
-    .string()
-    .regex(/^(\+62|08)\d{8,13}$/, "Format nomor telepon tidak valid")
-    .optional()
-    .or(z.literal("")),
-  address: z
-    .string()
-    .max(300, "Alamat maksimal 300 karakter")
-    .trim()
-    .optional()
-    .or(z.literal("")),
-  bio: z.string().max(500, "Bio maksimal 500 karakter").optional(),
-  universityId: z.string().cuid().optional(),
-  studentId: z.string().max(50).optional(),
-});
+export const updateProfileSchema = z
+  .object({
+    name: z
+      .string()
+      .min(2, "Nama minimal 2 karakter")
+      .max(100, "Nama maksimal 100 karakter")
+      .trim()
+      .optional(),
+    email: z
+      .string()
+      .email("Format email tidak valid")
+      .max(255, "Email terlalu panjang")
+      .transform((v) => v.toLowerCase().trim())
+      .optional(),
+    phone: z
+      .string()
+      .regex(/^(\+62|08)\d{8,13}$/, "Format nomor telepon tidak valid")
+      .optional()
+      .or(z.literal("")),
+    address: z
+      .string()
+      .max(300, "Alamat maksimal 300 karakter")
+      .trim()
+      .optional()
+      .or(z.literal("")),
+    latitude: z
+      .number()
+      .min(-90, "Latitude harus antara -90 hingga 90")
+      .max(90, "Latitude harus antara -90 hingga 90")
+      .nullable()
+      .optional(),
+    longitude: z
+      .number()
+      .min(-180, "Longitude harus antara -180 hingga 180")
+      .max(180, "Longitude harus antara -180 hingga 180")
+      .nullable()
+      .optional(),
+    bio: z.string().max(500, "Bio maksimal 500 karakter").optional(),
+    universityId: z.string().cuid().optional(),
+    studentId: z.string().max(50).optional(),
+  })
+  .refine(
+    (data) => {
+      const hasLat = data.latitude !== undefined;
+      const hasLng = data.longitude !== undefined;
+      if (!hasLat && !hasLng) return true;
+      if (data.latitude === null && data.longitude === null) return true;
+      return typeof data.latitude === "number" && typeof data.longitude === "number";
+    },
+    { message: "Latitude dan longitude harus diisi atau dihapus bersamaan" }
+  );
 
 // ─── Product Schemas ──────────────────────────────────
 
@@ -240,3 +263,17 @@ export const sendMessageSchema = z
   .refine((data) => Boolean(data.conversationId || data.recipientId), {
     message: "conversationId atau recipientId wajib diisi",
   });
+
+export const nearbyUsersQuerySchema = z
+  .object({
+    lat: z.coerce.number().min(-90).max(90).optional(),
+    lng: z.coerce.number().min(-180).max(180).optional(),
+    radiusKm: z.coerce.number().min(0.5).max(2000).optional(),
+    limit: z.coerce.number().int().min(1).max(50).default(20),
+  })
+  .refine(
+    (data) =>
+      (data.lat === undefined && data.lng === undefined) ||
+      (data.lat !== undefined && data.lng !== undefined),
+    { message: "Parameter lat dan lng harus dikirim bersamaan" }
+  );

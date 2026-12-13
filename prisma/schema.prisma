@@ -157,9 +157,12 @@ model User {
   name         String
   email        String        @unique
   passwordHash String
-  phone        String?
-  address      String?
-  avatarUrl    String?
+  phone             String?
+  address           String?
+  latitude          Float?
+  longitude         Float?
+  locationUpdatedAt DateTime?
+  avatarUrl         String?
   bio          String?
   role         Role          @default(USER)
   status       AccountStatus @default(PENDING_VERIFICATION)
@@ -186,6 +189,7 @@ model User {
 
   @@index([universityId])
   @@index([role, status])
+  @@index([latitude, longitude])
   @@map("users")
 }
 

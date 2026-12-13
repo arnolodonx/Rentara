@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import {
   LayoutDashboard, Package, CalendarCheck, ShoppingBag, Wallet,
-  MessageSquare, Bell, User, Shield, Users, FileCheck, AlertTriangle,
+  MessageSquare, Compass, Bell, User, Shield, Users, FileCheck, AlertTriangle,
   ClipboardList, Menu, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -18,6 +18,7 @@ const userLinks = [
   { href: "/owner-bookings", label: "Pesanan Masuk", icon: CalendarCheck },
   { href: "/earnings", label: "Pendapatan", icon: Wallet },
   { href: "/my-rentals", label: "Kelola Sewa ", icon: ShoppingBag },
+  { href: "/nearby", label: "Sekitar Saya", icon: Compass },
   { href: "/messages", label: "Pesan", icon: MessageSquare },
   { href: "/notifications", label: "Notifikasi", icon: Bell },
   { href: "/profile", label: "Profil", icon: User },

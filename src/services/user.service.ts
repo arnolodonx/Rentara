@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { calculateBearingDeg, calculateDistanceKm, formatDistance } from "@/lib/geo";
 import type { Prisma } from "@prisma/client";
 
 export async function getUserById(id: string) {
@@ -16,13 +17,30 @@ export async function getUserByEmail(email: string) {
 
 export async function updateProfile(
   userId: string,
-  data: { name?: string; email?: string; phone?: string; address?: string; bio?: string; universityId?: string; studentId?: string }
+  data: {
+    name?: string;
+    email?: string;
+    phone?: string;
+    address?: string;
+    latitude?: number | null;
+    longitude?: number | null;
+    bio?: string;
+    universityId?: string;
+    studentId?: string;
+  }
 ) {
+  const hasCoordinates = data.latitude !== undefined && data.longitude !== undefined;
   return prisma.user.update({
     where: { id: userId },
     data: {
       ...data,
       ...(data.address !== undefined ? { address: data.address || null } : {}),
+      ...(hasCoordinates
+        ? {
+            locationUpdatedAt:
+              data.latitude !== null && data.longitude !== null ? new Date() : null,
+          }
+        : {}),
     },
     include: { university: true },
   });
@@ -76,4 +94,115 @@ export async function listUsers(params: {
   ]);
 
   return { users: users.map(({ passwordHash, ...u }) => u), total };
+}
+
+export async function findNearbyUsers(
+  currentUserId: string,
+  params: { lat?: number; lng?: number; radiusKm?: number; limit?: number }
+) {
+  const limit = params.limit ?? 20;
+
+  let originLat = params.lat ?? null;
+  let originLng = params.lng ?? null;
+  let originSource: "query" | "profile" | null =
+    originLat !== null && originLng !== null ? "query" : null;
+
+  if (originLat === null || originLng === null) {
+    const me = await prisma.user.findUnique({
+      where: { id: currentUserId },
+      select: { latitude: true, longitude: true },
+    });
+    if (me?.latitude != null && me?.longitude != null) {
+      originLat = me.latitude;
+      originLng = me.longitude;
+      originSource = "profile";
+    }
+  }
+
+  if (originLat === null || originLng === null) {
+    return {
+      hasOrigin: false,
+      origin: null,
+      users: [],
+    };
+  }
+
+  const candidates = await prisma.user.findMany({
+    where: {
+      id: { not: currentUserId },
+      status: "ACTIVE",
+      latitude: { not: null },
+      longitude: { not: null },
+    },
+    select: {
+      id: true,
+      name: true,
+      avatarUrl: true,
+      bio: true,
+      status: true,
+      latitude: true,
+      longitude: true,
+      locationUpdatedAt: true,
+      university: { select: { name: true } },
+      products: {
+        where: { status: "ACTIVE", isAvailable: true },
+        orderBy: { createdAt: "desc" },
+        take: 3,
+        select: {
+          id: true,
+          title: true,
+          slug: true,
+          pricePerDay: true,
+        },
+      },
+      _count: {
+        select: {
+          products: { where: { status: "ACTIVE", isAvailable: true } },
+        },
+      },
+    },
+  });
+
+  const nearby = candidates
+    .map((u) => {
+      const distanceKm = calculateDistanceKm(
+        originLat!,
+        originLng!,
+        u.latitude!,
+        u.longitude!
+      );
+      const bearingDeg = calculateBearingDeg(
+        originLat!,
+        originLng!,
+        u.latitude!,
+        u.longitude!
+      );
+      return {
+        id: u.id,
+        name: u.name,
+        avatarUrl: u.avatarUrl,
+        bio: u.bio,
+        status: u.status,
+        universityName: u.university?.name ?? null,
+        distanceKm: Number(distanceKm.toFixed(2)),
+        distanceLabel: formatDistance(distanceKm),
+        bearingDeg: Math.round(bearingDeg),
+        locationUpdatedAt: u.locationUpdatedAt?.toISOString() ?? null,
+        activeProductsCount: u._count.products,
+        products: u.products,
+      };
+    })
+    .filter((u) => params.radiusKm === undefined || u.distanceKm <= params.radiusKm)
+    .sort((a, b) => a.distanceKm - b.distanceKm)
+    .slice(0, limit);
+
+  return {
+    hasOrigin: true,
+    origin: {
+      latitude: originLat,
+      longitude: originLng,
+      source: originSource,
+    },
+    users: nearby,
+  };
 }
