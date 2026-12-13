@@ -17,6 +17,7 @@ import { StarRating } from "@/components/ui/star-rating";
 import { useToast } from "@/components/ui/toast";
 import { SkeletonCard } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/ui/user-avatar";
+import { StartChatButton } from "@/components/messages/start-chat-button";
 import {
   formatRupiah, formatDate, formatDateTime, formatRelative,
   bookingStatusLabels, depositStatusLabels,
@@ -279,7 +280,25 @@ export default function BookingDetailPage({ params }: { params: { id: string } }
 
       {/* Parties */}
       <div className="card p-4 space-y-3">
-        <h2 className="font-semibold text-text-primary">Pihak Terlibat</h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-semibold text-text-primary">Pihak Terlibat</h2>
+          {(session?.user?.id === booking.renter.id || session?.user?.id === booking.owner.id) && (
+            <StartChatButton
+              recipientId={
+                session?.user?.id === booking.renter.id
+                  ? booking.owner.id
+                  : booking.renter.id
+              }
+              productId={booking.product.id}
+              bookingId={booking.id}
+              label={
+                session?.user?.id === booking.renter.id
+                  ? "Chat Pemilik"
+                  : "Chat Penyewa"
+              }
+            />
+          )}
+        </div>
         <div className="flex gap-6 flex-wrap">
           <div className="flex items-center gap-3">
             <UserAvatar src={booking.renter.avatarUrl} name={booking.renter.name} size="md" />

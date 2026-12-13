@@ -217,3 +217,26 @@ export const moderationActionSchema = z.object({
   status: z.enum(["ACTIVE", "PAUSED", "ARCHIVED"]),
   moderationNote: z.string().max(1000).optional(),
 });
+
+// ─── Messaging Schemas ────────────────────────────────
+
+export const startConversationSchema = z.object({
+  recipientId: z.string().cuid("ID penerima tidak valid"),
+  productId: z.string().cuid("ID produk tidak valid").optional(),
+});
+
+export const sendMessageSchema = z
+  .object({
+    conversationId: z.string().cuid("ID percakapan tidak valid").optional(),
+    recipientId: z.string().cuid("ID penerima tidak valid").optional(),
+    content: z
+      .string()
+      .trim()
+      .min(1, "Pesan tidak boleh kosong")
+      .max(2000, "Pesan maksimal 2000 karakter"),
+    productId: z.string().cuid("ID produk tidak valid").optional(),
+    bookingId: z.string().cuid("ID booking tidak valid").optional(),
+  })
+  .refine((data) => Boolean(data.conversationId || data.recipientId), {
+    message: "conversationId atau recipientId wajib diisi",
+  });

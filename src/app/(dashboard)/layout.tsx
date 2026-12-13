@@ -5,12 +5,12 @@ import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import {
   LayoutDashboard, Package, CalendarCheck, ShoppingBag, Wallet,
-  Bell, User, Shield, Users, FileCheck, AlertTriangle,
+  MessageSquare, Bell, User, Shield, Users, FileCheck, AlertTriangle,
   ClipboardList, Menu, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Navbar } from "@/components/layout/navbar";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const userLinks = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -18,6 +18,7 @@ const userLinks = [
   { href: "/owner-bookings", label: "Pesanan Masuk", icon: CalendarCheck },
   { href: "/earnings", label: "Pendapatan", icon: Wallet },
   { href: "/my-rentals", label: "Kelola Sewa ", icon: ShoppingBag },
+  { href: "/messages", label: "Pesan", icon: MessageSquare },
   { href: "/notifications", label: "Notifikasi", icon: Bell },
   { href: "/profile", label: "Profil", icon: User },
 ];
@@ -34,23 +35,52 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const pathname = usePathname();
   const { data: session } = useSession();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [unreadMessages, setUnreadMessages] = useState(0);
   const isAdmin = session?.user?.role === "ADMIN";
+
+  useEffect(() => {
+    if (!session?.user) return;
+    let active = true;
+    async function loadUnread() {
+      try {
+        const res = await fetch("/api/v1/messages");
+        const json = await res.json();
+        if (active && res.ok && json.data) {
+          setUnreadMessages(json.data.totalUnread ?? 0);
+        }
+      } catch { /* silent */ }
+    }
+    loadUnread();
+    const timer = setInterval(loadUnread, 15000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [session?.user, pathname]);
 
   function NavLink({ href, label, icon: Icon }: { href: string; label: string; icon: any }) {
     const active = pathname === href;
+    const badgeCount = href === "/messages" ? unreadMessages : 0;
     return (
       <Link
         href={href}
         onClick={() => setSidebarOpen(false)}
         className={cn(
-          "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
+          "flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
           active
             ? "bg-brand-50 text-brand-700"
             : "text-text-secondary hover:bg-surface-tertiary hover:text-text-primary"
         )}
       >
-        <Icon className="h-4 w-4 shrink-0" />
-        {label}
+        <span className="flex items-center gap-3 min-w-0">
+          <Icon className="h-4 w-4 shrink-0" />
+          <span className="truncate">{label}</span>
+        </span>
+        {badgeCount > 0 && (
+          <span className="px-1.5 py-0.5 min-w-[20px] text-center rounded-full bg-brand-600 text-white text-[11px] font-semibold">
+            {badgeCount}
+          </span>
+        )}
       </Link>
     );
   }

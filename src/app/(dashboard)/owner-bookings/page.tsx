@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { SkeletonCard } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
+import { StartChatButton } from "@/components/messages/start-chat-button";
 import { useToast } from "@/components/ui/toast";
 import { formatRupiah, formatDate, formatRelative } from "@/lib/utils";
 
@@ -169,7 +170,14 @@ function OwnerBookingsContent() {
                   <p className="text-xs text-text-tertiary mt-1">{formatRelative(booking.createdAt)}</p>
                 </div>
               </div>
-              <div className="mt-4 flex items-center gap-2 justify-end">
+              <div className="mt-4 flex flex-wrap items-center gap-2 justify-end">
+                <StartChatButton
+                  recipientId={booking.renter.id}
+                  productId={booking.product.id}
+                  bookingId={booking.id}
+                  label="Chat Penyewa"
+                  variant="ghost"
+                />
                 <Link href={`/bookings/${booking.id}`}>
                   <Button variant="ghost" size="sm"><Eye className="h-4 w-4 mr-1" /> Detail</Button>
                 </Link>

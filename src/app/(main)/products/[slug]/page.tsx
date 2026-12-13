@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { formatRupiah, formatDate, conditionLabels } from "@/lib/utils";
 import { MapPin, Calendar, Shield, Star } from "lucide-react";
 import { UserAvatar } from "@/components/ui/user-avatar";
+import { StartChatButton } from "@/components/messages/start-chat-button";
 import { BookingForm } from "./booking-form";
 
 export default async function ProductDetailPage({ params }: { params: { slug: string } }) {
@@ -79,25 +80,32 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
           {/* Owner Info */}
           <div className="card p-6">
             <h2 className="text-h4 mb-4">Pemilik</h2>
-            <div className="flex items-center gap-4">
-              <UserAvatar src={product.owner.avatarUrl} name={product.owner.name} size="lg" />
-              <div>
-                <p className="font-medium text-text-primary">{product.owner.name}</p>
-                <div className="flex items-center gap-3 text-caption text-text-secondary">
-                  {product.owner.status === "ACTIVE" && (
-                    <span className="flex items-center gap-1 text-status-success">
-                      <Shield className="h-3 w-3" /> Terverifikasi
-                    </span>
-                  )}
-                  {avgRating._count > 0 && (
-                    <span className="flex items-center gap-1">
-                      <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-                      {avgRating._avg.rating?.toFixed(1)} ({avgRating._count} ulasan)
-                    </span>
-                  )}
-                  <span>{product.owner._count.products} listing</span>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <UserAvatar src={product.owner.avatarUrl} name={product.owner.name} size="lg" />
+                <div>
+                  <p className="font-medium text-text-primary">{product.owner.name}</p>
+                  <div className="flex items-center gap-3 text-caption text-text-secondary">
+                    {product.owner.status === "ACTIVE" && (
+                      <span className="flex items-center gap-1 text-status-success">
+                        <Shield className="h-3 w-3" /> Terverifikasi
+                      </span>
+                    )}
+                    {avgRating._count > 0 && (
+                      <span className="flex items-center gap-1">
+                        <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                        {avgRating._avg.rating?.toFixed(1)} ({avgRating._count} ulasan)
+                      </span>
+                    )}
+                    <span>{product.owner._count.products} listing</span>
+                  </div>
                 </div>
               </div>
+              <StartChatButton
+                recipientId={product.owner.id}
+                productId={product.id}
+                label="Chat Pemilik"
+              />
             </div>
           </div>
         </div>

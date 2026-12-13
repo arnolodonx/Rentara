@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { SkeletonCard } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
+import { StartChatButton } from "@/components/messages/start-chat-button";
 import { useToast } from "@/components/ui/toast";
 import { formatRupiah, formatDate, formatRelative } from "@/lib/utils";
 
@@ -101,7 +102,13 @@ function MyRentalsContent() {
                   <p className="text-xs text-text-tertiary mt-1">{formatRelative(booking.createdAt)}</p>
                 </div>
               </div>
-              <div className="mt-3 flex justify-end">
+              <div className="mt-3 flex flex-wrap gap-2 justify-end">
+                <StartChatButton
+                  recipientId={booking.owner.id}
+                  productId={booking.product.id}
+                  bookingId={booking.id}
+                  label="Chat Pemilik"
+                />
                 <Link href={`/bookings/${booking.id}`}>
                   <Button variant="secondary" size="sm"><Eye className="h-4 w-4 mr-1" /> Lihat Detail</Button>
                 </Link>

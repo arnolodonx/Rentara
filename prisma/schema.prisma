@@ -134,6 +134,7 @@ enum NotificationType {
   VERIFICATION_REJECTED
   PRODUCT_MODERATED
   REVIEW_RECEIVED
+  NEW_MESSAGE
   SYSTEM
 }
 
@@ -179,6 +180,9 @@ model User {
   disputesOpened         Dispute[]              @relation("DisputeOpener")
   disputesAssigned       Dispute[]              @relation("DisputeAssignee")
   payoutRecords          PayoutRecord[]
+  conversationsAsOne     Conversation[]         @relation("ConversationParticipantOne")
+  conversationsAsTwo     Conversation[]         @relation("ConversationParticipantTwo")
+  messagesSent           Message[]              @relation("MessagesSent")
 
   @@index([universityId])
   @@index([role, status])
@@ -241,6 +245,8 @@ model Product {
   images             ProductImage[]
   bookings           Booking[]
   availabilityBlocks AvailabilityBlock[]
+  conversations      Conversation[]
+  messages           Message[]
 
   @@index([ownerId, status])
   @@index([categoryId, status])
@@ -315,6 +321,7 @@ model Booking {
   dispute          Dispute?
   reviews          Review[]
   payoutRecord     PayoutRecord?
+  messages         Message[]
 
   @@index([productId, startAt, endAt])
   @@index([renterId, status])
@@ -499,4 +506,44 @@ model PayoutRecord {
 
   @@index([ownerId, status])
   @@map("payout_records")
+}
+
+model Conversation {
+  id               String   @id @default(cuid())
+  participantOneId String
+  participantTwoId String
+  lastProductId    String?
+  lastMessageAt    DateTime @default(now())
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  participantOne User      @relation("ConversationParticipantOne", fields: [participantOneId], references: [id], onDelete: Cascade)
+  participantTwo User      @relation("ConversationParticipantTwo", fields: [participantTwoId], references: [id], onDelete: Cascade)
+  lastProduct    Product?  @relation(fields: [lastProductId], references: [id], onDelete: SetNull)
+  messages       Message[]
+
+  @@unique([participantOneId, participantTwoId])
+  @@index([participantOneId, lastMessageAt])
+  @@index([participantTwoId, lastMessageAt])
+  @@map("conversations")
+}
+
+model Message {
+  id             String    @id @default(cuid())
+  conversationId String
+  senderId       String
+  content        String
+  productId      String?
+  bookingId      String?
+  readAt         DateTime?
+  createdAt      DateTime  @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation("MessagesSent", fields: [senderId], references: [id], onDelete: Cascade)
+  product      Product?     @relation(fields: [productId], references: [id], onDelete: SetNull)
+  booking      Booking?     @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+
+  @@index([conversationId, createdAt])
+  @@index([senderId])
+  @@map("messages")
 }
