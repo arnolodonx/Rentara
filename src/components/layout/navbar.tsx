@@ -49,8 +49,15 @@ export function Navbar() {
         setDropdownOpen(false);
       }
     }
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setDropdownOpen(false);
+    }
     document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClick);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
   }, []);
 
   useEffect(() => { setMobileOpen(false); }, [pathname]);
@@ -103,57 +110,114 @@ export function Navbar() {
                 </Link>
                 <div className="relative" ref={dropdownRef}>
                   <button
+                    type="button"
                     onClick={() => setDropdownOpen(!dropdownOpen)}
+                    aria-expanded={dropdownOpen}
+                    aria-haspopup="menu"
                     className="flex items-center gap-2 p-1.5 rounded-lg hover:bg-surface-tertiary transition-colors"
                   >
                     <UserAvatar src={user.image} name={user.name} size="sm" />
                     <span className="text-sm font-medium text-text-primary max-w-[120px] truncate">
                       {user.name}
                     </span>
-                    <ChevronDown className="h-4 w-4 text-text-tertiary" />
+                    <ChevronDown
+                      className={cn(
+                        "h-4 w-4 text-text-tertiary transition-transform duration-150",
+                        dropdownOpen && "rotate-180"
+                      )}
+                    />
                   </button>
                   {dropdownOpen && (
-                    <div className="absolute right-0 mt-2 w-56 bg-white rounded-card border border-border shadow-modal py-1 animate-fade-in">
-                      <div className="px-4 py-2.5 border-b border-border flex items-center gap-2.5">
-                        <UserAvatar src={user.image} name={user.name} size="sm" />
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium truncate">{user.name}</p>
-                          <p className="text-caption text-text-tertiary truncate">{user.email}</p>
+                    <div
+                      role="menu"
+                      aria-label="Menu akun pengguna"
+                      className="absolute right-0 mt-2 w-64 max-w-[calc(100vw-2rem)] bg-white rounded-xl border border-border shadow-modal z-50 overflow-hidden animate-fade-in"
+                    >
+                      {/* Profile Info Header */}
+                      <div className="px-4 py-3 border-b border-border flex items-center gap-3 bg-surface-secondary/40">
+                        <UserAvatar src={user.image} name={user.name} size="md" />
+                        <div className="min-w-0 flex-1 flex flex-col">
+                          <p className="text-sm font-semibold text-text-primary truncate leading-tight">
+                            {user.name}
+                          </p>
+                          <p className="text-xs text-text-secondary truncate mt-0.5 leading-tight">
+                            {user.email}
+                          </p>
                         </div>
                       </div>
-                      <Link href="/dashboard" className="dropdown-item" onClick={() => setDropdownOpen(false)}>
-                        <LayoutDashboard className="h-4 w-4" /> Dashboard
-                      </Link>
-                      <Link href="/my-products" className="dropdown-item" onClick={() => setDropdownOpen(false)}>
-                        <Package className="h-4 w-4" /> Produk Saya
-                      </Link>
-                      <Link href="/earnings" className="dropdown-item" onClick={() => setDropdownOpen(false)}>
-                        <Wallet className="h-4 w-4" /> Pendapatan
-                      </Link>
-                      <Link href="/messages" className="dropdown-item" onClick={() => setDropdownOpen(false)}>
-                        <MessageSquare className="h-4 w-4" /> Pesan
-                      </Link>
-                      <Link href="/nearby" className="dropdown-item" onClick={() => setDropdownOpen(false)}>
-                        <Compass className="h-4 w-4" /> Sekitar Saya
-                      </Link>
-                      <Link href="/profile" className="dropdown-item" onClick={() => setDropdownOpen(false)}>
-                        <User className="h-4 w-4" /> Profil
-                      </Link>
-                      {user.role === "ADMIN" && (
-                        <>
-                          <div className="border-t border-border my-1" />
-                          <Link href="/admin" className="dropdown-item text-brand-600" onClick={() => setDropdownOpen(false)}>
-                            <Shield className="h-4 w-4" /> Admin Dashboard
-                          </Link>
-                        </>
-                      )}
-                      <div className="border-t border-border my-1" />
-                      <button
-                        onClick={() => signOut({ callbackUrl: "/" })}
-                        className="dropdown-item text-status-danger w-full"
-                      >
-                        <LogOut className="h-4 w-4" /> Keluar
-                      </button>
+
+                      {/* Navigation Links */}
+                      <div className="p-1.5 space-y-0.5">
+                        {[
+                          { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+                          { href: "/my-products", label: "Produk Saya", icon: Package },
+                          { href: "/earnings", label: "Pendapatan", icon: Wallet },
+                          { href: "/messages", label: "Pesan", icon: MessageSquare },
+                          { href: "/nearby", label: "Sekitar Saya", icon: Compass },
+                          { href: "/profile", label: "Profil", icon: User },
+                        ].map((item) => {
+                          const isActive = pathname === item.href;
+                          const Icon = item.icon;
+                          return (
+                            <Link
+                              key={item.href}
+                              href={item.href}
+                              role="menuitem"
+                              onClick={() => setDropdownOpen(false)}
+                              className={cn(
+                                "flex items-center gap-3 w-full px-3 py-2 rounded-lg text-sm font-medium transition-colors",
+                                isActive
+                                  ? "bg-brand-50 text-brand-700"
+                                  : "text-text-secondary hover:bg-surface-secondary hover:text-text-primary"
+                              )}
+                            >
+                              <Icon
+                                className={cn(
+                                  "h-4 w-4 shrink-0",
+                                  isActive ? "text-brand-600" : "text-text-tertiary"
+                                )}
+                              />
+                              <span className="truncate">{item.label}</span>
+                            </Link>
+                          );
+                        })}
+
+                        {user.role === "ADMIN" && (
+                          <>
+                            <div className="my-1.5 border-t border-border" />
+                            <Link
+                              href="/admin"
+                              role="menuitem"
+                              onClick={() => setDropdownOpen(false)}
+                              className={cn(
+                                "flex items-center gap-3 w-full px-3 py-2 rounded-lg text-sm font-medium transition-colors",
+                                pathname === "/admin"
+                                  ? "bg-brand-50 text-brand-700"
+                                  : "text-brand-600 hover:bg-brand-50/70"
+                              )}
+                            >
+                              <Shield className="h-4 w-4 shrink-0 text-brand-600" />
+                              <span className="truncate">Admin Dashboard</span>
+                            </Link>
+                          </>
+                        )}
+                      </div>
+
+                      {/* Logout Section */}
+                      <div className="border-t border-border p-1.5">
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setDropdownOpen(false);
+                            signOut({ callbackUrl: "/" });
+                          }}
+                          className="flex items-center gap-3 w-full px-3 py-2 rounded-lg text-sm font-medium text-status-danger hover:bg-status-danger-bg transition-colors text-left"
+                        >
+                          <LogOut className="h-4 w-4 shrink-0 text-status-danger" />
+                          <span>Keluar</span>
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -224,18 +288,6 @@ export function Navbar() {
       )}
 
       <style jsx>{`
-        .dropdown-item {
-          display: flex;
-          align-items: center;
-          gap: 0.5rem;
-          padding: 0.5rem 1rem;
-          font-size: 0.875rem;
-          color: var(--tw-text-opacity, #475569);
-          transition: background-color 0.15s;
-        }
-        .dropdown-item:hover {
-          background-color: #f8fafc;
-        }
         .mobile-nav-link {
           display: block;
           padding: 0.625rem 0;
