@@ -1,18 +1,46 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
+
+type University = {
+  id: string;
+  name: string;
+  domain: string;
+};
 
 export default function RegisterPage() {
   const router = useRouter();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
+  const [universities, setUniversities] = useState<University[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [form, setForm] = useState({ name: "", email: "", password: "", phone: "" });
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    password: "",
+    phone: "",
+    universityId: "",
+    studentId: "",
+  });
+
+  useEffect(() => {
+    fetch("/api/v1/universities")
+      .then((res) => res.json())
+      .then((json) => {
+        if (Array.isArray(json.data)) {
+          setUniversities(json.data);
+        }
+      })
+      .catch(() => {
+        // Fallback silently if universities fail to load
+      });
+  }, []);
 
   function validate() {
     const e: Record<string, string> = {};
@@ -21,6 +49,8 @@ export default function RegisterPage() {
     if (!form.password || form.password.length < 8) e.password = "Password minimal 8 karakter";
     else if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(form.password))
       e.password = "Password harus mengandung huruf besar, huruf kecil, dan angka";
+    if (form.studentId && form.studentId.trim().length > 50)
+      e.studentId = "NIM maksimal 50 karakter";
     return e;
   }
 
@@ -110,6 +140,25 @@ export default function RegisterPage() {
           value={form.phone}
           onChange={(e) => setForm({ ...form, phone: e.target.value })}
           error={errors.phone}
+        />
+        <Select
+          label="Asal Perguruan Tinggi (Opsional)"
+          name="universityId"
+          value={form.universityId}
+          onChange={(e) => setForm({ ...form, universityId: e.target.value })}
+          error={errors.universityId}
+          options={[
+            { value: "", label: "Pilih perguruan tinggi..." },
+            ...universities.map((u) => ({ value: u.id, label: u.name })),
+          ]}
+        />
+        <Input
+          label="Nomor Induk Mahasiswa / NIM (Opsional)"
+          name="studentId"
+          placeholder="Contoh: 2021010001"
+          value={form.studentId}
+          onChange={(e) => setForm({ ...form, studentId: e.target.value })}
+          error={errors.studentId}
         />
         <Button type="submit" loading={loading} className="w-full">
           Daftar

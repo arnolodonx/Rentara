@@ -9,7 +9,7 @@ import { Pagination } from "@/components/ui/pagination";
 import { SkeletonCard } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { formatRelative } from "@/lib/utils";
-import { FileCheck, CheckCircle, XCircle } from "lucide-react";
+import { FileCheck, CheckCircle, XCircle, Eye, GraduationCap } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 
 type Verification = {
@@ -28,6 +28,7 @@ function AdminVerificationsContent() {
   const [totalPages, setTotalPages] = useState(1);
   const [statusFilter, setStatusFilter] = useState("PENDING");
   const [modal, setModal] = useState<{ open: boolean; doc: Verification | null; action: "APPROVED" | "REJECTED" }>({ open: false, doc: null, action: "APPROVED" });
+  const [previewDoc, setPreviewDoc] = useState<Verification | null>(null);
   const [reviewNote, setReviewNote] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -103,33 +104,48 @@ function AdminVerificationsContent() {
                 <div className="space-y-1">
                   <p className="font-semibold text-text-primary">{doc.user.name}</p>
                   <p className="text-sm text-text-secondary">{doc.user.email}</p>
-                  {doc.user.university && <p className="text-sm text-text-secondary">🎓 {doc.user.university.name}</p>}
+                  {doc.user.university && (
+                    <p className="text-sm text-text-secondary flex items-center gap-1.5">
+                      <GraduationCap className="h-4 w-4 text-brand-600 shrink-0" />
+                      <span>{doc.user.university.name}</span>
+                    </p>
+                  )}
                   {doc.user.studentId && <p className="text-sm text-text-secondary">NIM: {doc.user.studentId}</p>}
-                  <p className="text-xs text-text-tertiary">Diajukan: {formatRelative(doc.createdAt)}</p>
+                  <p className="text-xs text-text-tertiary">
+                    Dokumen: {doc.documentType} · Diajukan {formatRelative(doc.createdAt)}
+                  </p>
                   {doc.reviewNote && <p className="text-xs text-text-secondary italic">Catatan: {doc.reviewNote}</p>}
                 </div>
-                {doc.status === "PENDING" && (
-                  <div className="flex gap-2 shrink-0">
-                    <Button
-                      size="sm"
-                      variant="danger"
-                      onClick={() => { setModal({ open: true, doc, action: "REJECTED" }); setReviewNote(""); }}
-                    >
-                      <XCircle className="h-4 w-4 mr-1" /> Tolak
-                    </Button>
-                    <Button
-                      size="sm"
-                      onClick={() => { setModal({ open: true, doc, action: "APPROVED" }); setReviewNote(""); }}
-                    >
-                      <CheckCircle className="h-4 w-4 mr-1" /> Setujui
-                    </Button>
-                  </div>
-                )}
-                {doc.status !== "PENDING" && (
-                  <span className={`text-sm font-medium ${doc.status === "APPROVED" ? "text-status-success-text" : "text-status-danger-text"}`}>
-                    {doc.status === "APPROVED" ? "Disetujui" : "Ditolak"}
-                  </span>
-                )}
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setPreviewDoc(doc)}
+                  >
+                    <Eye className="h-4 w-4 mr-1" /> Lihat Dokumen
+                  </Button>
+                  {doc.status === "PENDING" ? (
+                    <>
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        onClick={() => { setModal({ open: true, doc, action: "REJECTED" }); setReviewNote(""); }}
+                      >
+                        <XCircle className="h-4 w-4 mr-1" /> Tolak
+                      </Button>
+                      <Button
+                        size="sm"
+                        onClick={() => { setModal({ open: true, doc, action: "APPROVED" }); setReviewNote(""); }}
+                      >
+                        <CheckCircle className="h-4 w-4 mr-1" /> Setujui
+                      </Button>
+                    </>
+                  ) : (
+                    <span className={`text-sm font-medium ${doc.status === "APPROVED" ? "text-status-success-text" : "text-status-danger-text"}`}>
+                      {doc.status === "APPROVED" ? "Disetujui" : "Ditolak"}
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
           ))}
@@ -145,9 +161,18 @@ function AdminVerificationsContent() {
       >
         <div className="space-y-4">
           {modal.doc && (
-            <div className="bg-surface-secondary rounded-xl p-3 text-sm">
-              <p className="font-medium">{modal.doc.user.name}</p>
-              <p className="text-text-secondary">{modal.doc.user.email}</p>
+            <div className="space-y-3">
+              <div className="bg-surface-secondary rounded-xl p-3 text-sm">
+                <p className="font-medium">{modal.doc.user.name}</p>
+                <p className="text-text-secondary">{modal.doc.user.email}</p>
+              </div>
+              <div className="rounded-xl border border-border overflow-hidden bg-surface-secondary">
+                <img
+                  src={`/api/v1/admin/verifications/${modal.doc.id}/file`}
+                  alt={`Dokumen verifikasi ${modal.doc.user.name}`}
+                  className="w-full max-h-64 object-contain"
+                />
+              </div>
             </div>
           )}
           <Textarea
@@ -168,6 +193,29 @@ function AdminVerificationsContent() {
             </Button>
           </div>
         </div>
+      </Modal>
+
+      <Modal
+        open={!!previewDoc}
+        onClose={() => setPreviewDoc(null)}
+        title={`Dokumen ${previewDoc?.documentType || ""} — ${previewDoc?.user.name || ""}`}
+      >
+        {previewDoc && (
+          <div className="space-y-3">
+            <div className="rounded-xl border border-border overflow-hidden bg-surface-secondary">
+              <img
+                src={`/api/v1/admin/verifications/${previewDoc.id}/file`}
+                alt={`Dokumen verifikasi ${previewDoc.user.name}`}
+                className="w-full max-h-[70vh] object-contain"
+              />
+            </div>
+            <div className="text-xs text-text-secondary flex flex-wrap gap-x-4 gap-y-1">
+              <span>Email: {previewDoc.user.email}</span>
+              {previewDoc.user.studentId && <span>NIM: {previewDoc.user.studentId}</span>}
+              {previewDoc.user.university && <span>Kampus: {previewDoc.user.university.name}</span>}
+            </div>
+          </div>
+        )}
       </Modal>
     </div>
   );

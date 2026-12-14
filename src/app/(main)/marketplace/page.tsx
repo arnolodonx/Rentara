@@ -7,6 +7,7 @@ import { ProductCard } from "@/components/product-card";
 import { Pagination } from "@/components/ui/pagination";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SkeletonCard } from "@/components/ui/skeleton";
+import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -25,6 +26,10 @@ function MarketplaceContent() {
   // Read URL parameters
   const q = searchParams.get("q") || "";
   const category = searchParams.get("category") || "";
+  const condition = searchParams.get("condition") || "";
+  const minPrice = searchParams.get("minPrice") || "";
+  const maxPrice = searchParams.get("maxPrice") || "";
+  const location = searchParams.get("location") || "";
   const sort = searchParams.get("sort") || "newest";
   const page = Math.max(
     1,
@@ -32,11 +37,17 @@ function MarketplaceContent() {
   );
 
   const [searchInput, setSearchInput] = useState(q);
+  const [minPriceInput, setMinPriceInput] = useState(minPrice);
+  const [maxPriceInput, setMaxPriceInput] = useState(maxPrice);
+  const [locationInput, setLocationInput] = useState(location);
 
-  // Synchronize search input with URL
+  // Synchronize filter inputs with URL
   useEffect(() => {
     setSearchInput(q);
-  }, [q]);
+    setMinPriceInput(minPrice);
+    setMaxPriceInput(maxPrice);
+    setLocationInput(location);
+  }, [q, minPrice, maxPrice, location]);
 
   // Fetch products
   const fetchProducts = useCallback(async () => {
@@ -48,6 +59,10 @@ function MarketplaceContent() {
 
       if (q) params.set("q", q);
       if (category) params.set("category", category);
+      if (condition) params.set("condition", condition);
+      if (minPrice) params.set("minPrice", minPrice);
+      if (maxPrice) params.set("maxPrice", maxPrice);
+      if (location) params.set("location", location);
       if (sort) params.set("sort", sort);
 
       params.set("page", String(page));
@@ -75,7 +90,7 @@ function MarketplaceContent() {
     } finally {
       setLoading(false);
     }
-  }, [q, category, sort, page]);
+  }, [q, category, condition, minPrice, maxPrice, location, sort, page]);
 
   // Fetch categories
   const fetchCategories = useCallback(async () => {
@@ -119,6 +134,10 @@ function MarketplaceContent() {
     if (
       updates.q !== undefined ||
       updates.category !== undefined ||
+      updates.condition !== undefined ||
+      updates.minPrice !== undefined ||
+      updates.maxPrice !== undefined ||
+      updates.location !== undefined ||
       updates.sort !== undefined
     ) {
       params.delete("page");
@@ -135,6 +154,35 @@ function MarketplaceContent() {
     e.preventDefault();
     updateParams({ q: searchInput.trim() });
   }
+
+  function handleApplyExtraFilters(e: React.FormEvent) {
+    e.preventDefault();
+    updateParams({
+      minPrice: minPriceInput.trim(),
+      maxPrice: maxPriceInput.trim(),
+      location: locationInput.trim(),
+    });
+  }
+
+  function resetAllFilters() {
+    setSearchInput("");
+    setMinPriceInput("");
+    setMaxPriceInput("");
+    setLocationInput("");
+    router.push("/marketplace");
+  }
+
+  const hasActiveFilters = Boolean(
+    q || category || condition || minPrice || maxPrice || location
+  );
+
+  const conditionOptions = [
+    { value: "", label: "Semua Kondisi" },
+    { value: "NEW", label: "Baru" },
+    { value: "LIKE_NEW", label: "Seperti Baru" },
+    { value: "GOOD", label: "Baik" },
+    { value: "FAIR", label: "Cukup" },
+  ];
 
   // Sorting options
   const sortOptions = [
@@ -235,25 +283,69 @@ function MarketplaceContent() {
             </div>
           </div>
 
-          {(q || category) && (
+          {hasActiveFilters && (
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => {
-                setSearchInput("");
-                router.push("/marketplace");
-              }}
+              onClick={resetAllFilters}
               leftIcon={<X className="h-3 w-3" />}
             >
               Reset Filter
             </Button>
           )}
+
+          {/* Kondisi */}
+          <div className="pt-2 border-t border-border">
+            <Select
+              label="Kondisi Barang"
+              value={condition}
+              onChange={(e) => updateParams({ condition: e.target.value })}
+              options={conditionOptions}
+            />
+          </div>
+
+          {/* Rentang Harga & Lokasi */}
+          <form onSubmit={handleApplyExtraFilters} className="space-y-3 pt-2 border-t border-border">
+            <div>
+              <p className="text-label mb-1.5">Harga / Hari (Rp)</p>
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="number"
+                  min={0}
+                  value={minPriceInput}
+                  onChange={(e) => setMinPriceInput(e.target.value)}
+                  placeholder="Min"
+                  className="input-field py-1.5 text-xs"
+                  aria-label="Harga minimum"
+                />
+                <input
+                  type="number"
+                  min={0}
+                  value={maxPriceInput}
+                  onChange={(e) => setMaxPriceInput(e.target.value)}
+                  placeholder="Maks"
+                  className="input-field py-1.5 text-xs"
+                  aria-label="Harga maksimum"
+                />
+              </div>
+            </div>
+            <Input
+              label="Lokasi / Kampus"
+              value={locationInput}
+              onChange={(e) => setLocationInput(e.target.value)}
+              placeholder="Contoh: Depok, ITB"
+              className="py-1.5 text-xs"
+            />
+            <Button type="submit" variant="secondary" size="sm" className="w-full">
+              Terapkan Filter
+            </Button>
+          </form>
         </aside>
 
         {/* Product Grid */}
         <div className="flex-1">
           {/* Active Filters */}
-          {(q || category) && (
+          {hasActiveFilters && (
             <div className="flex flex-wrap gap-2 mb-4">
               {q && (
                 <span className="badge-info flex items-center gap-1">
@@ -281,6 +373,53 @@ function MarketplaceContent() {
                     type="button"
                     aria-label="Hapus filter kategori"
                     onClick={() => updateParams({ category: "" })}
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+              )}
+
+              {condition && (
+                <span className="badge-info flex items-center gap-1">
+                  Kondisi: {conditionOptions.find((o) => o.value === condition)?.label || condition}
+                  <button
+                    type="button"
+                    aria-label="Hapus filter kondisi"
+                    onClick={() => updateParams({ condition: "" })}
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+              )}
+
+              {(minPrice || maxPrice) && (
+                <span className="badge-info flex items-center gap-1">
+                  Harga: {minPrice ? `Rp ${Number(minPrice).toLocaleString("id-ID")}` : "0"} –{" "}
+                  {maxPrice ? `Rp ${Number(maxPrice).toLocaleString("id-ID")}` : "∞"}
+                  <button
+                    type="button"
+                    aria-label="Hapus filter harga"
+                    onClick={() => {
+                      setMinPriceInput("");
+                      setMaxPriceInput("");
+                      updateParams({ minPrice: "", maxPrice: "" });
+                    }}
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+              )}
+
+              {location && (
+                <span className="badge-info flex items-center gap-1">
+                  Lokasi: {location}
+                  <button
+                    type="button"
+                    aria-label="Hapus filter lokasi"
+                    onClick={() => {
+                      setLocationInput("");
+                      updateParams({ location: "" });
+                    }}
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -319,13 +458,10 @@ function MarketplaceContent() {
               title="Tidak ada produk ditemukan"
               description="Coba ubah kata kunci pencarian atau filter kategori."
               action={
-                q || category
+                hasActiveFilters
                   ? {
                       label: "Reset Filter",
-                      onClick: () => {
-                        setSearchInput("");
-                        router.push("/marketplace");
-                      },
+                      onClick: resetAllFilters,
                     }
                   : undefined
               }
