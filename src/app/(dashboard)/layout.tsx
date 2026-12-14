@@ -105,7 +105,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     <div className="min-h-screen bg-surface-secondary">
       <Navbar />
       <div className="container-page py-6">
-        <div className="lg:flex gap-6">
+        <div className="lg:flex lg:items-start gap-6 lg:gap-8">
           {/* Mobile toggle */}
           <button
             className="lg:hidden mb-4 btn-secondary btn-sm"
@@ -117,7 +117,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
           {/* Sidebar */}
           <aside className={cn(
-            "lg:w-56 shrink-0 space-y-6 mb-6 lg:mb-0",
+            "lg:w-60 shrink-0 space-y-6 mb-6 lg:mb-0",
             sidebarOpen ? "block" : "hidden lg:block"
           )}>
             <nav className="space-y-1">

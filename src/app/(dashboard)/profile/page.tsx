@@ -325,7 +325,7 @@ export default function ProfilePage() {
   const activeAvatarSrc = previewUrl ?? profile.avatarUrl;
 
   return (
-    <div className="max-w-2xl space-y-6">
+    <div className="w-full space-y-6">
       <h1 className="text-h2">Profil Saya</h1>
 
       {/* Account Info + Profile Photo */}
@@ -508,27 +508,29 @@ export default function ProfilePage() {
       {/* Edit Form */}
       <form onSubmit={handleSubmit} className="card p-6 space-y-4">
         <h2 className="text-h4 mb-2">Edit Profil</h2>
-        <Input
-          label="Nama Lengkap"
-          value={form.name}
-          onChange={(e) => setForm({ ...form, name: e.target.value })}
-          required
-        />
-        <Input
-          label="Email"
-          type="email"
-          value={form.email}
-          onChange={(e) => setForm({ ...form, email: e.target.value })}
-          placeholder="nama@email.com"
-          required
-        />
-        <Input
-          label="Nomor Telepon"
-          type="tel"
-          value={form.phone}
-          onChange={(e) => setForm({ ...form, phone: e.target.value })}
-          placeholder="08xxxxxxxxxx"
-        />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <Input
+            label="Nama Lengkap"
+            value={form.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+            required
+          />
+          <Input
+            label="Email"
+            type="email"
+            value={form.email}
+            onChange={(e) => setForm({ ...form, email: e.target.value })}
+            placeholder="nama@email.com"
+            required
+          />
+          <Input
+            label="Nomor Telepon"
+            type="tel"
+            value={form.phone}
+            onChange={(e) => setForm({ ...form, phone: e.target.value })}
+            placeholder="08xxxxxxxxxx"
+          />
+        </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Select
             label="Perguruan Tinggi"

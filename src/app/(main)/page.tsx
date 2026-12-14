@@ -117,7 +117,7 @@ export default function HomePage() {
               Lihat Semua →
             </Link>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
             {[
               { name: "Elektronik", slug: "elektronik" },
               { name: "Fotografi & Video", slug: "fotografi-video" },

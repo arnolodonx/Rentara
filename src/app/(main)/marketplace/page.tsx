@@ -236,11 +236,11 @@ function MarketplaceContent() {
         </div>
       </div>
 
-      <div className="flex gap-6">
+      <div className="flex flex-col sm:flex-row gap-6">
         {/* Sidebar Filters */}
         <aside
           className={cn(
-            "w-56 shrink-0 space-y-4",
+            "w-full sm:w-56 shrink-0 space-y-4",
             filterOpen ? "block" : "hidden sm:block"
           )}
         >
@@ -343,7 +343,7 @@ function MarketplaceContent() {
         </aside>
 
         {/* Product Grid */}
-        <div className="flex-1">
+        <div className="flex-1 min-w-0">
           {/* Active Filters */}
           {hasActiveFilters && (
             <div className="flex flex-wrap gap-2 mb-4">
@@ -430,8 +430,8 @@ function MarketplaceContent() {
 
           {/* Loading State */}
           {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {Array.from({ length: 6 }).map((_, i) => (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-5">
+              {Array.from({ length: 8 }).map((_, i) => (
                 <SkeletonCard key={i} />
               ))}
             </div>
@@ -473,7 +473,7 @@ function MarketplaceContent() {
                 Menampilkan {products.length} dari {pagination?.total || 0} produk
               </p>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-5">
                 {products.map((product: any) => (
                   <ProductCard key={product.id} product={product} />
                 ))}

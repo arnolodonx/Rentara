@@ -127,7 +127,7 @@ export default function NewProductPage() {
   }
 
   return (
-    <div className="max-w-2xl">
+    <div className="w-full">
       <div className="flex items-center gap-3 mb-6">
         <button onClick={() => router.back()} className="text-text-secondary hover:text-text-primary">
           <ArrowLeft className="h-5 w-5" />
