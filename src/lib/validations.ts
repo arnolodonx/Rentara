@@ -26,6 +26,13 @@ export const registerSchema = z.object({
     .regex(/^(\+62|08)\d{8,13}$/, "Format nomor telepon tidak valid")
     .optional()
     .or(z.literal("")),
+  universityId: z.string().cuid("Perguruan tinggi tidak valid").optional().or(z.literal("")),
+  studentId: z
+    .string()
+    .max(50, "NIM maksimal 50 karakter")
+    .trim()
+    .optional()
+    .or(z.literal("")),
 });
 
 export const loginSchema = z.object({
