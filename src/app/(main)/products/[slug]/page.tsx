@@ -1,8 +1,10 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { formatRupiah, formatDate, conditionLabels } from "@/lib/utils";
+import { formatRupiah, formatDate, formatRelative, conditionLabels } from "@/lib/utils";
 import { MapPin, Calendar, Shield, Star } from "lucide-react";
 import { UserAvatar } from "@/components/ui/user-avatar";
+import { StarRating } from "@/components/ui/star-rating";
+import { ProductGallery } from "@/components/products/product-gallery";
 import { StartChatButton } from "@/components/messages/start-chat-button";
 import { BookingForm } from "./booking-form";
 
@@ -14,7 +16,12 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
       images: { orderBy: { sortOrder: "asc" } },
       owner: {
         select: {
-          id: true, name: true, avatarUrl: true, createdAt: true, status: true,
+          id: true,
+          name: true,
+          avatarUrl: true,
+          createdAt: true,
+          status: true,
+          university: { select: { name: true } },
           _count: { select: { products: true, reviewsReceived: true } },
         },
       },
@@ -24,41 +31,53 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
 
   if (!product) return notFound();
 
-  // Get owner's average rating
-  const avgRating = await prisma.review.aggregate({
-    where: { targetId: product.owner.id },
-    _avg: { rating: true },
-    _count: true,
-  });
+  const [, avgRating, recentReviews, upcomingBookings] = await Promise.all([
+    prisma.product.update({
+      where: { id: product.id },
+      data: { viewCount: { increment: 1 } },
+    }),
+    prisma.review.aggregate({
+      where: { targetId: product.owner.id },
+      _avg: { rating: true },
+      _count: true,
+    }),
+    prisma.review.findMany({
+      where: { targetId: product.owner.id },
+      include: {
+        author: { select: { id: true, name: true, avatarUrl: true } },
+        booking: { select: { product: { select: { title: true } } } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 5,
+    }),
+    prisma.booking.findMany({
+      where: {
+        productId: product.id,
+        status: {
+          in: [
+            "PENDING_OWNER",
+            "AWAITING_PAYMENT",
+            "CONFIRMED",
+            "READY_FOR_HANDOVER",
+            "ON_RENTAL",
+            "RETURN_PENDING",
+            "DISPUTED",
+          ],
+        },
+        endAt: { gte: new Date() },
+      },
+      select: { id: true, startAt: true, endAt: true },
+      orderBy: { startAt: "asc" },
+      take: 8,
+    }),
+  ]);
 
   return (
     <div className="container-page py-6 md:py-8">
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
         {/* Left: Images & Details */}
         <div className="lg:col-span-3 space-y-6">
-          {/* Image Gallery */}
-          <div className="aspect-[4/3] rounded-card overflow-hidden bg-surface-tertiary">
-            {product.images.length > 0 ? (
-              <img
-                src={product.images[0].url}
-                alt={product.title}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center text-text-tertiary">
-                Belum ada foto
-              </div>
-            )}
-          </div>
-          {product.images.length > 1 && (
-            <div className="flex gap-2 overflow-x-auto pb-2">
-              {product.images.map((img, i) => (
-                <div key={img.id} className="w-20 h-20 rounded-lg overflow-hidden shrink-0 border border-border">
-                  <img src={img.url} alt={`${product.title} ${i + 1}`} className="w-full h-full object-cover" />
-                </div>
-              ))}
-            </div>
-          )}
+          <ProductGallery title={product.title} images={product.images} />
 
           {/* Details */}
           <div>
@@ -67,7 +86,7 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
             <div className="flex flex-wrap items-center gap-4 text-caption text-text-secondary mb-4">
               <span className="flex items-center gap-1"><MapPin className="h-4 w-4" />{product.location}</span>
               <span>Kondisi: {conditionLabels[product.condition]}</span>
-              <span>Dilihat {product.viewCount}x</span>
+              <span>Dilihat {product.viewCount + 1}x</span>
             </div>
           </div>
 
@@ -75,6 +94,27 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
           <div className="card p-6">
             <h2 className="text-h4 mb-3">Deskripsi</h2>
             <p className="text-body text-text-secondary whitespace-pre-line">{product.description}</p>
+          </div>
+
+          {/* Upcoming Booked Dates */}
+          <div className="card p-6">
+            <h2 className="text-h4 mb-3 flex items-center gap-2">
+              <Calendar className="h-5 w-5 text-brand-600" />
+              Jadwal Terbooking
+            </h2>
+            {upcomingBookings.length === 0 ? (
+              <p className="text-sm text-text-secondary">
+                Saat ini belum ada jadwal sewa aktif. Produk siap dipesan.
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {upcomingBookings.map((b) => (
+                  <span key={b.id} className="badge-warning">
+                    {formatDate(b.startAt)} – {formatDate(b.endAt)}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Owner Info */}
@@ -85,7 +125,10 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
                 <UserAvatar src={product.owner.avatarUrl} name={product.owner.name} size="lg" />
                 <div>
                   <p className="font-medium text-text-primary">{product.owner.name}</p>
-                  <div className="flex items-center gap-3 text-caption text-text-secondary">
+                  {product.owner.university?.name && (
+                    <p className="text-xs text-text-secondary">{product.owner.university.name}</p>
+                  )}
+                  <div className="flex flex-wrap items-center gap-3 text-caption text-text-secondary mt-0.5">
                     {product.owner.status === "ACTIVE" && (
                       <span className="flex items-center gap-1 text-status-success">
                         <Shield className="h-3 w-3" /> Terverifikasi
@@ -107,6 +150,41 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
                 label="Chat Pemilik"
               />
             </div>
+          </div>
+
+          {/* Owner Reviews */}
+          <div className="card p-6 space-y-4">
+            <h2 className="text-h4">Ulasan Pemilik ({avgRating._count})</h2>
+            {recentReviews.length === 0 ? (
+              <p className="text-sm text-text-secondary">
+                Belum ada ulasan untuk pemilik ini.
+              </p>
+            ) : (
+              <div className="divide-y divide-border">
+                {recentReviews.map((review) => (
+                  <div key={review.id} className="py-3 first:pt-0 last:pb-0 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <UserAvatar src={review.author.avatarUrl} name={review.author.name} size="sm" />
+                        <span className="text-sm font-medium text-text-primary truncate">
+                          {review.author.name}
+                        </span>
+                      </div>
+                      <span className="text-xs text-text-tertiary shrink-0">
+                        {formatRelative(review.createdAt)}
+                      </span>
+                    </div>
+                    <StarRating rating={review.rating} size="sm" />
+                    {review.comment && (
+                      <p className="text-sm text-text-secondary">{review.comment}</p>
+                    )}
+                    <p className="text-xs text-text-tertiary">
+                      Produk: {review.booking.product.title}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
