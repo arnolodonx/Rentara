@@ -3,7 +3,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useSession } from "next-auth/react";
 import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/modal";
@@ -34,12 +33,14 @@ export default function ProfilePage() {
   const [locating, setLocating] = useState(false);
   const [profile, setProfile] = useState<any>(null);
   const [universities, setUniversities] = useState<{ id: string; name: string }[]>([]);
+  const [uniDropdownOpen, setUniDropdownOpen] = useState(false);
+  const [highlightedUniIdx, setHighlightedUniIdx] = useState(-1);
   const [form, setForm] = useState({
     name: "",
     email: "",
     phone: "",
     address: "",
-    universityId: "",
+    universityName: "",
     studentId: "",
     latitude: "",
     longitude: "",
@@ -55,12 +56,13 @@ export default function ProfilePage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const cameraTriggerRef = useRef<HTMLButtonElement>(null);
+  const uniWrapperRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     async function load() {
       const [meRes, uniRes] = await Promise.all([
         fetch("/api/v1/me"),
-        fetch("/api/v1/universities"),
+        fetch("/api/v1/universities?includeSuggestions=1"),
       ]);
       const data = await meRes.json();
       const uniJson = await uniRes.json();
@@ -74,7 +76,7 @@ export default function ProfilePage() {
           email: data.data.email || "",
           phone: data.data.phone || "",
           address: data.data.address || "",
-          universityId: data.data.universityId || "",
+          universityName: data.data.university?.name || data.data.universityName || "",
           studentId: data.data.studentId || "",
           latitude: data.data.latitude != null ? String(data.data.latitude) : "",
           longitude: data.data.longitude != null ? String(data.data.longitude) : "",
@@ -94,6 +96,10 @@ export default function ProfilePage() {
         !cameraTriggerRef.current?.contains(target)
       ) {
         setMenuOpen(false);
+      }
+      if (uniWrapperRef.current && !uniWrapperRef.current.contains(target)) {
+        setUniDropdownOpen(false);
+        setHighlightedUniIdx(-1);
       }
     }
     document.addEventListener("mousedown", handleOutsideClick);
@@ -294,7 +300,7 @@ export default function ProfilePage() {
           email: form.email,
           phone: form.phone,
           address: form.address,
-          universityId: form.universityId || undefined,
+          universityName: form.universityName,
           studentId: form.studentId || undefined,
           bio: form.bio,
           latitude,
@@ -305,6 +311,16 @@ export default function ProfilePage() {
       if (res.ok) {
         toast({ type: "success", title: "Profil berhasil diperbarui" });
         setProfile(data.data);
+        setForm((prev) => ({
+          ...prev,
+          universityName: data.data.university?.name || data.data.universityName || "",
+        }));
+        fetch("/api/v1/universities?includeSuggestions=1")
+          .then((r) => r.json())
+          .then((j) => {
+            if (Array.isArray(j.data)) setUniversities(j.data);
+          })
+          .catch(() => {});
         await update();
       } else {
         toast({
@@ -323,6 +339,12 @@ export default function ProfilePage() {
   if (!profile) return <div className="skeleton h-96 rounded-card" />;
 
   const activeAvatarSrc = previewUrl ?? profile.avatarUrl;
+  const displayUniversityName = profile.university?.name || profile.universityName;
+  const uniQuery = form.universityName.trim().toLowerCase();
+  const uniSuggestions = universities.filter((u) =>
+    uniQuery ? u.name.toLowerCase().includes(uniQuery) : true
+  );
+  const showUniDropdown = uniDropdownOpen && uniSuggestions.length > 0;
 
   return (
     <div className="w-full space-y-6">
@@ -358,11 +380,11 @@ export default function ProfilePage() {
                 <Mail className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">{profile.email}</span>
               </div>
-              {profile.university?.name && (
+              {displayUniversityName && (
                 <div className="flex items-center gap-2 text-caption text-text-secondary mt-0.5">
                   <GraduationCap className="h-3.5 w-3.5 shrink-0" />
                   <span className="truncate">
-                    {profile.university.name}
+                    {displayUniversityName}
                     {profile.studentId ? ` · NIM ${profile.studentId}` : ""}
                   </span>
                 </div>
@@ -532,15 +554,80 @@ export default function ProfilePage() {
           />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Select
-            label="Perguruan Tinggi"
-            value={form.universityId}
-            onChange={(e) => setForm({ ...form, universityId: e.target.value })}
-            options={[
-              { value: "", label: "Pilih perguruan tinggi..." },
-              ...universities.map((u) => ({ value: u.id, label: u.name })),
-            ]}
-          />
+          <div className="relative" ref={uniWrapperRef}>
+            <Input
+              label="Perguruan Tinggi"
+              name="universityName"
+              value={form.universityName}
+              onFocus={() => setUniDropdownOpen(true)}
+              onChange={(e) => {
+                setForm({ ...form, universityName: e.target.value });
+                setUniDropdownOpen(true);
+                setHighlightedUniIdx(-1);
+              }}
+              onKeyDown={(e) => {
+                if (!showUniDropdown) return;
+                if (e.key === "ArrowDown") {
+                  e.preventDefault();
+                  setHighlightedUniIdx((prev) =>
+                    prev < uniSuggestions.length - 1 ? prev + 1 : 0
+                  );
+                } else if (e.key === "ArrowUp") {
+                  e.preventDefault();
+                  setHighlightedUniIdx((prev) =>
+                    prev > 0 ? prev - 1 : uniSuggestions.length - 1
+                  );
+                } else if (e.key === "Enter" && highlightedUniIdx >= 0) {
+                  e.preventDefault();
+                  const chosen = uniSuggestions[highlightedUniIdx];
+                  if (chosen) {
+                    setForm({ ...form, universityName: chosen.name });
+                    setUniDropdownOpen(false);
+                    setHighlightedUniIdx(-1);
+                  }
+                } else if (e.key === "Escape") {
+                  setUniDropdownOpen(false);
+                  setHighlightedUniIdx(-1);
+                }
+              }}
+              placeholder="Masukkan nama perguruan tinggi Anda"
+              autoComplete="off"
+              role="combobox"
+              aria-expanded={showUniDropdown}
+              aria-autocomplete="list"
+            />
+            {showUniDropdown && (
+              <ul
+                role="listbox"
+                aria-label="Rekomendasi perguruan tinggi"
+                className="absolute left-0 right-0 mt-1 max-h-52 overflow-y-auto bg-white rounded-lg border border-border shadow-modal py-1 z-30"
+              >
+                {uniSuggestions.map((u, idx) => (
+                  <li key={u.id}>
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={highlightedUniIdx === idx}
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        setForm({ ...form, universityName: u.name });
+                        setUniDropdownOpen(false);
+                        setHighlightedUniIdx(-1);
+                      }}
+                      className={`w-full text-left px-3.5 py-2 text-sm flex items-center gap-2 transition-colors ${
+                        highlightedUniIdx === idx
+                          ? "bg-brand-50 text-brand-700 font-medium"
+                          : "text-text-primary hover:bg-surface-secondary"
+                      }`}
+                    >
+                      <GraduationCap className="h-4 w-4 text-brand-600 shrink-0" />
+                      <span className="truncate">{u.name}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
           <Input
             label="NIM"
             value={form.studentId}

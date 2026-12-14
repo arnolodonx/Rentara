@@ -25,15 +25,37 @@ export async function updateProfile(
     latitude?: number | null;
     longitude?: number | null;
     bio?: string;
-    universityId?: string;
+    universityId?: string | null;
+    universityName?: string;
     studentId?: string;
   }
 ) {
   const hasCoordinates = data.latitude !== undefined && data.longitude !== undefined;
+  const { universityName, ...rest } = data;
+
+  let universityUpdate: { universityId?: string | null; universityName?: string | null } = {};
+  if (universityName !== undefined) {
+    const trimmed = universityName.trim();
+    if (!trimmed) {
+      universityUpdate = { universityId: null, universityName: null };
+    } else {
+      const matched = await prisma.university.findFirst({
+        where: { name: { equals: trimmed, mode: "insensitive" } },
+        select: { id: true, name: true },
+      });
+      if (matched) {
+        universityUpdate = { universityId: matched.id, universityName: matched.name };
+      } else {
+        universityUpdate = { universityId: null, universityName: trimmed };
+      }
+    }
+  }
+
   return prisma.user.update({
     where: { id: userId },
     data: {
-      ...data,
+      ...rest,
+      ...universityUpdate,
       ...(data.address !== undefined ? { address: data.address || null } : {}),
       ...(hasCoordinates
         ? {
@@ -143,6 +165,7 @@ export async function findNearbyUsers(
       latitude: true,
       longitude: true,
       locationUpdatedAt: true,
+      universityName: true,
       university: { select: { name: true } },
       products: {
         where: { status: "ACTIVE", isAvailable: true },
@@ -183,7 +206,7 @@ export async function findNearbyUsers(
         avatarUrl: u.avatarUrl,
         bio: u.bio,
         status: u.status,
-        universityName: u.university?.name ?? null,
+        universityName: u.university?.name ?? u.universityName ?? null,
         distanceKm: Number(distanceKm.toFixed(2)),
         distanceLabel: formatDistance(distanceKm),
         bearingDeg: Math.round(bearingDeg),

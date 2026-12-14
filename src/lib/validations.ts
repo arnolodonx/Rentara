@@ -78,7 +78,13 @@ export const updateProfileSchema = z
       .nullable()
       .optional(),
     bio: z.string().max(500, "Bio maksimal 500 karakter").optional(),
-    universityId: z.string().cuid().optional(),
+    universityId: z.string().cuid().nullable().optional(),
+    universityName: z
+      .string()
+      .trim()
+      .max(150, "Nama perguruan tinggi maksimal 150 karakter")
+      .optional()
+      .or(z.literal("")),
     studentId: z.string().max(50).optional(),
   })
   .refine(
