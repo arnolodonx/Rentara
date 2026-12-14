@@ -17,7 +17,7 @@ const userLinks = [
   { href: "/my-products", label: "Produk Saya", icon: Package },
   { href: "/owner-bookings", label: "Pesanan Masuk", icon: CalendarCheck },
   { href: "/earnings", label: "Pendapatan", icon: Wallet },
-  { href: "/my-rentals", label: "Kelola Sewa ", icon: ShoppingBag },
+  { href: "/my-rentals", label: "Kelola Sewa", icon: ShoppingBag },
   { href: "/nearby", label: "Sekitar Saya", icon: Compass },
   { href: "/messages", label: "Pesan", icon: MessageSquare },
   { href: "/notifications", label: "Notifikasi", icon: Bell },
@@ -37,6 +37,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const { data: session } = useSession();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [unreadMessages, setUnreadMessages] = useState(0);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
   const isAdmin = session?.user?.role === "ADMIN";
 
   useEffect(() => {
@@ -44,10 +45,19 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     let active = true;
     async function loadUnread() {
       try {
-        const res = await fetch("/api/v1/messages");
-        const json = await res.json();
-        if (active && res.ok && json.data) {
-          setUnreadMessages(json.data.totalUnread ?? 0);
+        const [msgRes, notifRes] = await Promise.all([
+          fetch("/api/v1/messages"),
+          fetch("/api/v1/notifications?limit=1"),
+        ]);
+        const [msgJson, notifJson] = await Promise.all([
+          msgRes.json(),
+          notifRes.json(),
+        ]);
+        if (active && msgRes.ok && msgJson.data) {
+          setUnreadMessages(msgJson.data.totalUnread ?? 0);
+        }
+        if (active && notifRes.ok && notifJson.data) {
+          setUnreadNotifications(notifJson.data.unreadCount ?? 0);
         }
       } catch { /* silent */ }
     }
@@ -61,7 +71,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   function NavLink({ href, label, icon: Icon }: { href: string; label: string; icon: any }) {
     const active = pathname === href;
-    const badgeCount = href === "/messages" ? unreadMessages : 0;
+    const badgeCount =
+      href === "/messages"
+        ? unreadMessages
+        : href === "/notifications"
+        ? unreadNotifications
+        : 0;
     return (
       <Link
         href={href}

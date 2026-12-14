@@ -16,8 +16,32 @@ export function Navbar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const user = session?.user;
+
+  useEffect(() => {
+    if (!user) {
+      setUnreadNotifications(0);
+      return;
+    }
+    let active = true;
+    async function loadUnread() {
+      try {
+        const res = await fetch("/api/v1/notifications?limit=1");
+        const json = await res.json();
+        if (active && res.ok && json.data) {
+          setUnreadNotifications(json.data.unreadCount ?? 0);
+        }
+      } catch { /* silent */ }
+    }
+    loadUnread();
+    const timer = setInterval(loadUnread, 20000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [user, pathname]);
 
   useEffect(() => {
     function handleClick(e: MouseEvent) {
@@ -71,6 +95,11 @@ export function Navbar() {
                   aria-label="Notifikasi"
                 >
                   <Bell className="h-5 w-5 text-text-secondary" />
+                  {unreadNotifications > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-brand-600 text-white text-[10px] font-semibold inline-flex items-center justify-center">
+                      {unreadNotifications > 99 ? "99+" : unreadNotifications}
+                    </span>
+                  )}
                 </Link>
                 <div className="relative" ref={dropdownRef}>
                   <button
