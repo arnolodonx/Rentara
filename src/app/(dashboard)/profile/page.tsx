@@ -3,13 +3,15 @@
 import { useState, useEffect, useRef } from "react";
 import { useSession } from "next-auth/react";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { UserAvatar } from "@/components/ui/user-avatar";
+import { VerificationSection } from "@/components/profile/verification-section";
 import { useToast } from "@/components/ui/toast";
 import Link from "next/link";
-import { Shield, Mail, MapPin, LocateFixed, Compass, Camera, Upload, Trash2, Check, X } from "lucide-react";
+import { Shield, Mail, MapPin, LocateFixed, Compass, Camera, Upload, Trash2, Check, X, GraduationCap } from "lucide-react";
 
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024; // 2 MB
 const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -31,11 +33,14 @@ export default function ProfilePage() {
   const [avatarDeleting, setAvatarDeleting] = useState(false);
   const [locating, setLocating] = useState(false);
   const [profile, setProfile] = useState<any>(null);
+  const [universities, setUniversities] = useState<{ id: string; name: string }[]>([]);
   const [form, setForm] = useState({
     name: "",
     email: "",
     phone: "",
     address: "",
+    universityId: "",
+    studentId: "",
     latitude: "",
     longitude: "",
     bio: "",
@@ -53,8 +58,15 @@ export default function ProfilePage() {
 
   useEffect(() => {
     async function load() {
-      const res = await fetch("/api/v1/me");
-      const data = await res.json();
+      const [meRes, uniRes] = await Promise.all([
+        fetch("/api/v1/me"),
+        fetch("/api/v1/universities"),
+      ]);
+      const data = await meRes.json();
+      const uniJson = await uniRes.json();
+      if (Array.isArray(uniJson.data)) {
+        setUniversities(uniJson.data);
+      }
       if (data.data) {
         setProfile(data.data);
         setForm({
@@ -62,6 +74,8 @@ export default function ProfilePage() {
           email: data.data.email || "",
           phone: data.data.phone || "",
           address: data.data.address || "",
+          universityId: data.data.universityId || "",
+          studentId: data.data.studentId || "",
           latitude: data.data.latitude != null ? String(data.data.latitude) : "",
           longitude: data.data.longitude != null ? String(data.data.longitude) : "",
           bio: data.data.bio || "",
@@ -280,6 +294,8 @@ export default function ProfilePage() {
           email: form.email,
           phone: form.phone,
           address: form.address,
+          universityId: form.universityId || undefined,
+          studentId: form.studentId || undefined,
           bio: form.bio,
           latitude,
           longitude,
@@ -342,6 +358,15 @@ export default function ProfilePage() {
                 <Mail className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">{profile.email}</span>
               </div>
+              {profile.university?.name && (
+                <div className="flex items-center gap-2 text-caption text-text-secondary mt-0.5">
+                  <GraduationCap className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">
+                    {profile.university.name}
+                    {profile.studentId ? ` · NIM ${profile.studentId}` : ""}
+                  </span>
+                </div>
+              )}
               {profile.address && (
                 <div className="flex items-start gap-2 text-caption text-text-secondary mt-0.5">
                   <MapPin className="h-3.5 w-3.5 shrink-0 mt-0.5" />
@@ -477,6 +502,9 @@ export default function ProfilePage() {
         )}
       </div>
 
+      {/* Student Verification (KTM) */}
+      <VerificationSection accountStatus={profile.status} />
+
       {/* Edit Form */}
       <form onSubmit={handleSubmit} className="card p-6 space-y-4">
         <h2 className="text-h4 mb-2">Edit Profil</h2>
@@ -501,6 +529,23 @@ export default function ProfilePage() {
           onChange={(e) => setForm({ ...form, phone: e.target.value })}
           placeholder="08xxxxxxxxxx"
         />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Select
+            label="Perguruan Tinggi"
+            value={form.universityId}
+            onChange={(e) => setForm({ ...form, universityId: e.target.value })}
+            options={[
+              { value: "", label: "Pilih perguruan tinggi..." },
+              ...universities.map((u) => ({ value: u.id, label: u.name })),
+            ]}
+          />
+          <Input
+            label="NIM"
+            value={form.studentId}
+            onChange={(e) => setForm({ ...form, studentId: e.target.value })}
+            placeholder="Contoh: 2021010001"
+          />
+        </div>
         <Textarea
           label="Alamat"
           value={form.address}
