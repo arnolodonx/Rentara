@@ -236,6 +236,20 @@ export const searchSchema = paginationSchema.extend({
   location: z.string().max(200).optional(),
 });
 
+export const myProductsQuerySchema = paginationSchema.extend({
+  limit: z.coerce.number().int().min(1).max(100).default(12),
+  q: z.string().trim().max(200).optional(),
+  category: z.string().trim().max(100).optional(),
+  priceRange: z
+    .enum(["under_50k", "50k_100k", "100k_500k", "above_500k"])
+    .optional(),
+  availability: z.enum(["AVAILABLE", "RENTED", "UNAVAILABLE"]).optional(),
+  status: z.enum(["DRAFT", "ACTIVE", "PAUSED", "ARCHIVED"]).optional(),
+  sort: z
+    .enum(["newest", "oldest", "price_asc", "price_desc", "name_asc"])
+    .default("newest"),
+});
+
 // ─── Admin Schemas ────────────────────────────────────
 
 export const verificationActionSchema = z.object({
