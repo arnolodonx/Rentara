@@ -141,7 +141,12 @@ export async function listProducts(params: {
   return { products, total };
 }
 
-export type ProductPriceRange = "under_50k" | "50k_100k" | "100k_500k" | "above_500k";
+export type ProductPriceRange =
+  | "under_50k"
+  | "50k_100k"
+  | "100k_250k"
+  | "250k_500k"
+  | "above_500k";
 export type ProductAvailabilityFilter = "AVAILABLE" | "RENTED" | "UNAVAILABLE";
 export type MyProductsSort = "newest" | "oldest" | "price_asc" | "price_desc" | "name_asc";
 
@@ -200,8 +205,10 @@ export async function getUserProducts(
     conditions.push({ pricePerDay: { lt: 50000 } });
   } else if (priceRange === "50k_100k") {
     conditions.push({ pricePerDay: { gte: 50000, lte: 100000 } });
-  } else if (priceRange === "100k_500k") {
-    conditions.push({ pricePerDay: { gte: 100000, lte: 500000 } });
+  } else if (priceRange === "100k_250k") {
+    conditions.push({ pricePerDay: { gte: 100000, lte: 250000 } });
+  } else if (priceRange === "250k_500k") {
+    conditions.push({ pricePerDay: { gte: 250000, lte: 500000 } });
   } else if (priceRange === "above_500k") {
     conditions.push({ pricePerDay: { gt: 500000 } });
   }

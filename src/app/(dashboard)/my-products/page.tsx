@@ -20,7 +20,8 @@ const PRICE_RANGE_OPTIONS = [
   { value: "", label: "Semua Harga" },
   { value: "under_50k", label: "Di bawah Rp50.000" },
   { value: "50k_100k", label: "Rp50.000 – Rp100.000" },
-  { value: "100k_500k", label: "Rp100.000 – Rp500.000" },
+  { value: "100k_250k", label: "Rp100.000 – Rp250.000" },
+  { value: "250k_500k", label: "Rp250.000 – Rp500.000" },
   { value: "above_500k", label: "Di atas Rp500.000" },
 ];
 
@@ -34,9 +35,9 @@ const AVAILABILITY_OPTIONS = [
 const SORT_OPTIONS = [
   { value: "newest", label: "Terbaru" },
   { value: "oldest", label: "Terlama" },
-  { value: "price_asc", label: "Harga Terendah" },
-  { value: "price_desc", label: "Harga Tertinggi" },
-  { value: "name_asc", label: "Nama A–Z" },
+  { value: "price_asc", label: "Harga Termurah" },
+  { value: "price_desc", label: "Harga Termahal" },
+  { value: "name_asc", label: "Nama Produk A–Z" },
 ];
 
 const AVAILABILITY_BADGE: Record<string, { label: string; className: string }> = {

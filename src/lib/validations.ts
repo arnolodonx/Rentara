@@ -241,7 +241,7 @@ export const myProductsQuerySchema = paginationSchema.extend({
   q: z.string().trim().max(200).optional(),
   category: z.string().trim().max(100).optional(),
   priceRange: z
-    .enum(["under_50k", "50k_100k", "100k_500k", "above_500k"])
+    .enum(["under_50k", "50k_100k", "100k_250k", "250k_500k", "above_500k"])
     .optional(),
   availability: z.enum(["AVAILABLE", "RENTED", "UNAVAILABLE"]).optional(),
   status: z.enum(["DRAFT", "ACTIVE", "PAUSED", "ARCHIVED"]).optional(),

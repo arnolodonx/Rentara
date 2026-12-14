@@ -28,20 +28,22 @@ async function main() {
 
   // ─── Categories ───────────────────────────────────
   const categoryData = [
-    { name: "Elektronik", slug: "elektronik", icon: "laptop", sortOrder: 1 },
-    { name: "Peralatan Akademik", slug: "peralatan-akademik", icon: "book", sortOrder: 2 },
-    { name: "Fotografi & Video", slug: "fotografi-video", icon: "camera", sortOrder: 3 },
-    { name: "Perlengkapan Organisasi", slug: "perlengkapan-organisasi", icon: "users", sortOrder: 4 },
-    { name: "Olahraga", slug: "olahraga", icon: "activity", sortOrder: 5 },
-    { name: "Perlengkapan Acara", slug: "perlengkapan-acara", icon: "mic", sortOrder: 6 },
-    { name: "Lainnya", slug: "lainnya", icon: "package", sortOrder: 7 },
+    { name: "Elektronik dan Gadget", slug: "elektronik", icon: "laptop", sortOrder: 1 },
+    { name: "Fotografi dan Videografi", slug: "fotografi-video", icon: "camera", sortOrder: 2 },
+    { name: "Perlengkapan Kuliah", slug: "peralatan-akademik", icon: "book", sortOrder: 3 },
+    { name: "Olahraga", slug: "olahraga", icon: "activity", sortOrder: 4 },
+    { name: "Camping dan Outdoor", slug: "camping-outdoor", icon: "tent", sortOrder: 5 },
+    { name: "Kendaraan", slug: "kendaraan", icon: "bike", sortOrder: 6 },
+    { name: "Perlengkapan Acara", slug: "perlengkapan-acara", icon: "mic", sortOrder: 7 },
+    { name: "Perlengkapan Organisasi", slug: "perlengkapan-organisasi", icon: "users", sortOrder: 8 },
+    { name: "Lainnya", slug: "lainnya", icon: "package", sortOrder: 9 },
   ];
 
   const categories: Record<string, any> = {};
   for (const cat of categoryData) {
     const c = await prisma.category.upsert({
       where: { slug: cat.slug },
-      update: {},
+      update: { name: cat.name, icon: cat.icon, sortOrder: cat.sortOrder },
       create: cat,
     });
     categories[cat.slug] = c;
