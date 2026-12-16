@@ -5,15 +5,15 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import {
-  Users, Package, CalendarCheck, AlertTriangle, FileCheck, Clock,
+  Users, UserCheck, UserRoundSearch, Package, CalendarCheck, AlertTriangle, FileCheck, Clock,
 } from "lucide-react";
 import { SkeletonCard } from "@/components/ui/skeleton";
-import { formatRelative, formatRupiah, bookingStatusLabels } from "@/lib/utils";
+import { formatRelative, formatRupiah } from "@/lib/utils";
 import { StatusBadge } from "@/components/ui/badge";
 
 type Stats = {
   totalUsers: number; totalProducts: number; totalBookings: number; totalDisputes: number;
-  activeUsers: number; activeProducts: number; pendingVerifications: number; openDisputes: number;
+  activeUsers: number; unverifiedUsers: number; activeProducts: number; pendingVerifications: number; openDisputes: number;
 };
 
 type RecentBooking = {
@@ -50,24 +50,81 @@ export default function AdminPage() {
 
   if (loading) return <div className="space-y-4">{Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)}</div>;
 
-  const statCards = [
-    { label: "Total Pengguna", value: stats?.totalUsers, icon: Users, sub: `${stats?.activeUsers} aktif`, href: "/admin/users", color: "text-blue-600" },
-    { label: "Total Produk", value: stats?.totalProducts, icon: Package, sub: `${stats?.activeProducts} aktif`, href: "/admin/users", color: "text-green-600" },
-    { label: "Total Booking", value: stats?.totalBookings, icon: CalendarCheck, sub: "Sepanjang waktu", href: "/admin/users", color: "text-purple-600" },
-    { label: "Sengketa Terbuka", value: stats?.openDisputes, icon: AlertTriangle, sub: `${stats?.totalDisputes} total`, href: "/admin/disputes", color: "text-red-600" },
-    { label: "Verifikasi Pending", value: stats?.pendingVerifications, icon: FileCheck, sub: "Menunggu review", href: "/admin/verifications", color: "text-yellow-600" },
+  const userStatCards = [
+    {
+      label: "Total Pengguna",
+      value: stats?.totalUsers ?? 0,
+      description: "Seluruh mahasiswa terdaftar di Rentara",
+      icon: Users,
+      href: "/admin/users?role=USER",
+      iconBox: "bg-brand-50 text-brand-600",
+      hoverBorder: "hover:border-brand-300",
+    },
+    {
+      label: "Pengguna Aktif",
+      value: stats?.activeUsers ?? 0,
+      description: "Akun mahasiswa aktif & dapat menyewa",
+      icon: UserCheck,
+      href: "/admin/users?role=USER&status=ACTIVE",
+      iconBox: "bg-green-50 text-green-600",
+      hoverBorder: "hover:border-green-300",
+    },
+    {
+      label: "Belum Terverifikasi",
+      value: stats?.unverifiedUsers ?? 0,
+      description: "Belum menyelesaikan verifikasi identitas",
+      icon: UserRoundSearch,
+      href: "/admin/verifications?status=PENDING",
+      iconBox: "bg-orange-50 text-orange-600",
+      hoverBorder: "hover:border-orange-300",
+    },
+  ];
+
+  const platformStatCards = [
+    { label: "Total Produk", value: stats?.totalProducts, icon: Package, sub: `${stats?.activeProducts ?? 0} aktif`, href: "/admin/users", color: "text-brand-600" },
+    { label: "Total Booking", value: stats?.totalBookings, icon: CalendarCheck, sub: "Sepanjang waktu", href: "/admin/users", color: "text-brand-600" },
+    { label: "Sengketa Terbuka", value: stats?.openDisputes, icon: AlertTriangle, sub: `${stats?.totalDisputes ?? 0} total`, href: "/admin/disputes", color: "text-red-600" },
+    { label: "Verifikasi Pending", value: stats?.pendingVerifications, icon: FileCheck, sub: "Dokumen menunggu review", href: "/admin/verifications?status=PENDING", color: "text-amber-600" },
   ];
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-text-primary">Admin Dashboard</h1>
-        <p className="text-text-secondary mt-1">Overview platform Rentara.</p>
+        <p className="text-text-secondary mt-1">Overview pengguna dan aktivitas platform Rentara.</p>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
-        {statCards.map((card) => (
-          <Link key={card.label} href={card.href} className="card p-4 hover:shadow-md transition-shadow">
+      {/* User Statistics Cards */}
+      <section aria-labelledby="admin-user-stats">
+        <h2 id="admin-user-stats" className="text-sm font-semibold text-text-secondary uppercase tracking-wider mb-3">
+          Statistik Pengguna Mahasiswa
+        </h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {userStatCards.map((card) => (
+            <Link
+              key={card.label}
+              href={card.href}
+              className={`card p-5 transition-all hover:shadow-card-hover ${card.hoverBorder}`}
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-text-secondary">{card.label}</p>
+                  <p className="text-3xl font-bold text-text-primary mt-1">{card.value}</p>
+                  <p className="text-xs text-text-tertiary mt-1.5">{card.description}</p>
+                </div>
+                <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${card.iconBox}`}>
+                  <card.icon className="h-5 w-5" />
+                </div>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* Platform Overview Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {platformStatCards.map((card) => (
+          <Link key={card.label} href={card.href} className="card p-4 hover:shadow-card-hover transition-shadow">
             <div className={`${card.color} mb-2`}>
               <card.icon className="h-5 w-5" />
             </div>

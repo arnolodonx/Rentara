@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useState, useEffect, useCallback } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -23,15 +23,46 @@ type User = {
 
 function AdminUsersContent() {
   const { toast } = useToast();
+  const router = useRouter();
   const searchParams = useSearchParams();
-  const page = parseInt(searchParams.get("page") || "1", 10);
+  const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
+  const roleFilter = searchParams.get("role") || "";
+  const statusFilter = searchParams.get("status") || "";
+  const urlSearch = searchParams.get("search") || "";
 
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [totalPages, setTotalPages] = useState(1);
-  const [search, setSearch] = useState("");
-  const [roleFilter, setRoleFilter] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
+  const [search, setSearch] = useState(urlSearch);
+
+  useEffect(() => {
+    setSearch(urlSearch);
+  }, [urlSearch]);
+
+  const updateFilterParams = useCallback(
+    (updates: Record<string, string>, replace = false) => {
+      const params = new URLSearchParams(searchParams.toString());
+      Object.entries(updates).forEach(([k, v]) => {
+        if (v) params.set(k, v);
+        else params.delete(k);
+      });
+      params.delete("page");
+      const qs = params.toString();
+      const target = qs ? `/admin/users?${qs}` : "/admin/users";
+      if (replace) router.replace(target);
+      else router.push(target);
+    },
+    [router, searchParams]
+  );
+
+  useEffect(() => {
+    const trimmed = search.trim();
+    if (trimmed === urlSearch) return;
+    const t = setTimeout(() => {
+      updateFilterParams({ search: trimmed }, true);
+    }, 250);
+    return () => clearTimeout(t);
+  }, [search, urlSearch, updateFilterParams]);
 
   const [actionModal, setActionModal] = useState<{ open: boolean; user: User | null }>({ open: false, user: null });
   const [newStatus, setNewStatus] = useState<AccountStatus>("ACTIVE");
@@ -42,7 +73,7 @@ function AdminUsersContent() {
     setLoading(true);
     try {
       const params = new URLSearchParams({ page: String(page), limit: "20" });
-      if (search) params.set("search", search);
+      if (urlSearch) params.set("search", urlSearch);
       if (roleFilter) params.set("role", roleFilter);
       if (statusFilter) params.set("status", statusFilter);
       const res = await fetch(`/api/v1/admin/users?${params}`);
@@ -54,7 +85,7 @@ function AdminUsersContent() {
     } finally {
       setLoading(false);
     }
-  }, [page, search, roleFilter, statusFilter, toast]);
+  }, [page, urlSearch, roleFilter, statusFilter, toast]);
 
   useEffect(() => { fetchUsers(); }, [fetchUsers]);
 
@@ -113,7 +144,7 @@ function AdminUsersContent() {
         </div>
         <Select
           value={roleFilter}
-          onChange={(e) => setRoleFilter(e.target.value)}
+          onChange={(e) => updateFilterParams({ role: e.target.value })}
           placeholder="Semua Role"
           options={[
             { value: "", label: "Semua Role" },
@@ -123,7 +154,7 @@ function AdminUsersContent() {
         />
         <Select
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
+          onChange={(e) => updateFilterParams({ status: e.target.value })}
           placeholder="Semua Status"
           options={[
             { value: "", label: "Semua Status" },

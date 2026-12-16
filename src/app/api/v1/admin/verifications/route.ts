@@ -13,20 +13,44 @@ export async function GET(request: Request) {
 
   try {
     const where = status === "ALL" ? {} : { status: status as any };
-    const [docs, total] = await Promise.all([
+    const [docs, total, unverifiedUsers] = await Promise.all([
       prisma.verificationDocument.findMany({
         where,
         include: {
-          user: { select: { id: true, name: true, email: true, universityId: true, university: true, studentId: true } },
+          user: { select: { id: true, name: true, email: true, universityId: true, universityName: true, university: true, studentId: true } },
         },
         orderBy: { createdAt: "asc" },
         skip: (page - 1) * limit,
         take: limit,
       }),
       prisma.verificationDocument.count({ where }),
+      status === "PENDING"
+        ? prisma.user.findMany({
+            where: {
+              role: "USER",
+              status: "PENDING_VERIFICATION",
+              verificationDocuments: { none: { status: "PENDING" } },
+            },
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              studentId: true,
+              universityName: true,
+              university: { select: { name: true } },
+              createdAt: true,
+            },
+            orderBy: { createdAt: "desc" },
+            take: 50,
+          })
+        : Promise.resolve([]),
     ]);
 
-    return successResponse({ verifications: docs, pagination: getPaginationMeta(total, page, limit) });
+    return successResponse({
+      verifications: docs,
+      unverifiedUsers,
+      pagination: getPaginationMeta(total, page, limit),
+    });
   } catch (err) {
     console.error("[GET /admin/verifications]", err);
     return serverError();

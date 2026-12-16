@@ -9,14 +9,15 @@ export async function GET(request: Request) {
   try {
     const [
       totalUsers, totalProducts, totalBookings, totalDisputes,
-      activeUsers, activeProducts, pendingVerifications,
+      activeUsers, unverifiedUsers, activeProducts, pendingVerifications,
       openDisputes, recentBookings,
     ] = await Promise.all([
-      prisma.user.count(),
+      prisma.user.count({ where: { role: "USER" } }),
       prisma.product.count(),
       prisma.booking.count(),
       prisma.dispute.count(),
-      prisma.user.count({ where: { status: "ACTIVE" } }),
+      prisma.user.count({ where: { role: "USER", status: "ACTIVE" } }),
+      prisma.user.count({ where: { role: "USER", status: "PENDING_VERIFICATION" } }),
       prisma.product.count({ where: { status: "ACTIVE" } }),
       prisma.verificationDocument.count({ where: { status: "PENDING" } }),
       prisma.dispute.count({ where: { status: { in: ["OPEN", "UNDER_REVIEW"] } } }),
@@ -33,7 +34,7 @@ export async function GET(request: Request) {
     return successResponse({
       stats: {
         totalUsers, totalProducts, totalBookings, totalDisputes,
-        activeUsers, activeProducts, pendingVerifications, openDisputes,
+        activeUsers, unverifiedUsers, activeProducts, pendingVerifications, openDisputes,
       },
       recentBookings,
     });
