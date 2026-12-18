@@ -53,13 +53,13 @@ export async function POST(request: Request, { params }: { params: { id: string 
       ]);
 
       try {
-        await notificationService.createNotification({
-          userId: booking.ownerId,
-          type: "RETURN_REMINDER",
-          title: "Barang Siap Diinspeksi (Pengembalian)",
-          message: `Penyewa telah menandai pengembalian "${booking.product.title}". Silakan lakukan inspeksi pengembalian.`,
-          link: `/bookings/${booking.id}`,
-        });
+        await notificationService.createNotification(
+          booking.ownerId,
+          "RETURN_REMINDER",
+          "Barang Siap Diinspeksi (Pengembalian)",
+          `Penyewa telah menandai pengembalian "${booking.product.title}". Silakan lakukan inspeksi pengembalian.`,
+          `/bookings/${booking.id}`
+        );
       } catch {}
 
       return successResponse(updatedInspection);
@@ -114,13 +114,13 @@ export async function POST(request: Request, { params }: { params: { id: string 
         data: { status: "RELEASED", releasedAt: new Date() },
       });
       try {
-        await notificationService.createNotification({
-          userId: booking.renterId,
-          type: "RETURN_COMPLETED",
-          title: "Pengembalian Selesai & Deposit Dilepas",
-          message: `Inspeksi pengembalian "${booking.product.title}" selesai tanpa kerusakan. Transaksi dinyatakan selesai.`,
-          link: `/bookings/${booking.id}`,
-        });
+        await notificationService.createNotification(
+          booking.renterId,
+          "RETURN_COMPLETED",
+          "Pengembalian Selesai & Deposit Dilepas",
+          `Inspeksi pengembalian "${booking.product.title}" selesai tanpa kerusakan. Transaksi dinyatakan selesai.`,
+          `/bookings/${booking.id}`
+        );
       } catch {}
     } else {
       await prisma.booking.update({
@@ -128,13 +128,13 @@ export async function POST(request: Request, { params }: { params: { id: string 
         data: { status: "RETURN_PENDING" },
       });
       try {
-        await notificationService.createNotification({
-          userId: booking.renterId,
-          type: "RETURN_REMINDER",
-          title: "Catatan Kerusakan Saat Pengembalian",
-          message: `Pemilik melaporkan catatan kondisi pada pengembalian "${booking.product.title}". Periksa detail booking atau ajukan sengketa jika diperlukan.`,
-          link: `/bookings/${booking.id}`,
-        });
+        await notificationService.createNotification(
+          booking.renterId,
+          "RETURN_REMINDER",
+          "Catatan Kerusakan Saat Pengembalian",
+          `Pemilik melaporkan catatan kondisi pada pengembalian "${booking.product.title}". Periksa detail booking atau ajukan sengketa jika diperlukan.`,
+          `/bookings/${booking.id}`
+        );
       } catch {}
     }
 
