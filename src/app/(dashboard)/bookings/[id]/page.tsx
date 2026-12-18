@@ -5,7 +5,7 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import {
   Clock, CreditCard, Package, Truck, RotateCcw, CheckCircle, AlertTriangle, Star,
-  ArrowLeft, XCircle,
+  ArrowLeft, XCircle, Upload,
 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -92,6 +92,8 @@ export default function BookingDetailPage({ params }: { params: { id: string } }
 
   const [handoverLocation, setHandoverLocation] = useState("");
   const [handoverNotes, setHandoverNotes] = useState("");
+  const [handoverEvidence, setHandoverEvidence] = useState<string[]>([]);
+  const [evidenceUploading, setEvidenceUploading] = useState(false);
   const [returnDamage, setReturnDamage] = useState(false);
   const [returnNotes, setReturnNotes] = useState("");
   const [disputeReason, setDisputeReason] = useState("");
@@ -154,11 +156,38 @@ export default function BookingDetailPage({ params }: { params: { id: string } }
     }
   }
 
+  async function uploadEvidence(file: File, target: "HANDOVER" | "RETURN") {
+    setEvidenceUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("target", target);
+      const res = await fetch(`/api/v1/bookings/${params.id}/evidence`, {
+        method: "POST",
+        body: formData,
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error?.message || "Gagal mengunggah bukti foto.");
+      return json.data.url as string;
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Gagal mengunggah bukti foto.";
+      toast({ type: "error", title: msg });
+      return null;
+    } finally {
+      setEvidenceUploading(false);
+    }
+  }
+
   async function handleHandover() {
-    const res = await doAction(`/api/v1/bookings/${params.id}/handover`, { location: handoverLocation, notes: handoverNotes });
+    const res = await doAction(`/api/v1/bookings/${params.id}/handover`, {
+      location: handoverLocation,
+      notes: handoverNotes,
+      evidenceKeys: handoverEvidence,
+    });
     if (res) {
       toast({ type: "success", title: "Serah terima dikonfirmasi." });
       setHandoverModal(false);
+      setHandoverEvidence([]);
       fetchBooking();
     }
   }
@@ -601,6 +630,33 @@ export default function BookingDetailPage({ params }: { params: { id: string } }
             <input className="input-field mt-1" value={handoverLocation} onChange={(e) => setHandoverLocation(e.target.value)} placeholder="Contoh: Gedung A Lantai 2" />
           </div>
           <Textarea label="Catatan (opsional)" value={handoverNotes} onChange={(e) => setHandoverNotes(e.target.value)} rows={2} />
+          <div className="space-y-2">
+            <label className="label">Bukti Foto Serah Terima (opsional, maks 5MB)</label>
+            <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-border-primary bg-surface-secondary hover:bg-surface-tertiary text-xs font-medium cursor-pointer">
+              <Upload className="h-3.5 w-3.5" />
+              {evidenceUploading ? "Mengunggah..." : "Pilih Foto Bukti"}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                disabled={evidenceUploading}
+                onChange={async (e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = "";
+                  if (!f) return;
+                  const url = await uploadEvidence(f, "HANDOVER");
+                  if (url) setHandoverEvidence((prev) => [...prev, url]);
+                }}
+              />
+            </label>
+            {handoverEvidence.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {handoverEvidence.map((url) => (
+                  <img key={url} src={url} alt="Bukti serah terima" className="w-14 h-14 object-cover rounded-lg border border-border-primary" />
+                ))}
+              </div>
+            )}
+          </div>
           <div className="flex gap-2 justify-end">
             <Button variant="ghost" onClick={() => setHandoverModal(false)}>Batal</Button>
             <Button onClick={handleHandover} loading={actionLoading}>Konfirmasi</Button>
