@@ -23,13 +23,13 @@ describe("src/lib/utils", () => {
     assert.match(slug, /^kamera-canon-eos-m50-[a-z0-9]+$/);
   });
 
-  it("calculates rental days cleanly with minimum 1 day", () => {
+  it("calculates rental days cleanly from date range", () => {
     const start = new Date("2026-12-20T00:00:00Z");
     const end = new Date("2026-12-23T00:00:00Z");
     assert.equal(calculateRentalDays(start, end), 3);
 
     const sameMoment = calculateRentalDays(start, start);
-    assert.equal(sameMoment, 1);
+    assert.equal(sameMoment, 0);
   });
 
   it("computes service fee with minimum Rp 1.000 floor", () => {
@@ -38,12 +38,10 @@ describe("src/lib/utils", () => {
   });
 
   it("computes server-authoritative grand total breakdown", () => {
-    const breakdown = calculateGrandTotal(50000, 4, 100000);
-    assert.equal(breakdown.rentalDays, 4);
+    const breakdown = calculateGrandTotal(50000, 4);
     assert.equal(breakdown.subtotal, 200000);
     assert.equal(breakdown.serviceFee, 10000);
-    assert.equal(breakdown.depositAmount, 100000);
-    assert.equal(breakdown.grandTotal, 210000); // deposit tracked separately
+    assert.equal(breakdown.grandTotal, 210000);
   });
 
   it("calculates pagination metadata accurately", () => {
