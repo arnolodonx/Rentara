@@ -31,7 +31,7 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
 
   if (!product) return notFound();
 
-  const [, avgRating, recentReviews, upcomingBookings] = await Promise.all([
+  const [, avgRating, recentReviews, upcomingBookings, availabilityBlocks] = await Promise.all([
     prisma.product.update({
       where: { id: product.id },
       data: { viewCount: { increment: 1 } },
@@ -70,6 +70,15 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
       orderBy: { startAt: "asc" },
       take: 8,
     }),
+    prisma.availabilityBlock.findMany({
+      where: {
+        productId: product.id,
+        endAt: { gte: new Date() },
+      },
+      select: { id: true, startAt: true, endAt: true, reason: true },
+      orderBy: { startAt: "asc" },
+      take: 8,
+    }),
   ]);
 
   return (
@@ -96,21 +105,27 @@ export default async function ProductDetailPage({ params }: { params: { slug: st
             <p className="text-body text-text-secondary whitespace-pre-line">{product.description}</p>
           </div>
 
-          {/* Upcoming Booked Dates */}
+          {/* Upcoming Booked & Blocked Dates */}
           <div className="card p-6">
             <h2 className="text-h4 mb-3 flex items-center gap-2">
               <Calendar className="h-5 w-5 text-brand-600" />
-              Jadwal Terbooking
+              Jadwal Tidak Tersedia
             </h2>
-            {upcomingBookings.length === 0 ? (
+            {upcomingBookings.length === 0 && availabilityBlocks.length === 0 ? (
               <p className="text-sm text-text-secondary">
-                Saat ini belum ada jadwal sewa aktif. Produk siap dipesan.
+                Saat ini belum ada jadwal sewa atau tanggal terblokir. Produk siap dipesan.
               </p>
             ) : (
               <div className="flex flex-wrap gap-2">
                 {upcomingBookings.map((b) => (
                   <span key={b.id} className="badge-warning">
-                    {formatDate(b.startAt)} – {formatDate(b.endAt)}
+                    Disewa: {formatDate(b.startAt)} – {formatDate(b.endAt)}
+                  </span>
+                ))}
+                {availabilityBlocks.map((block) => (
+                  <span key={block.id} className="badge-neutral">
+                    Diblokir: {formatDate(block.startAt)} – {formatDate(block.endAt)}
+                    {block.reason ? ` (${block.reason})` : ""}
                   </span>
                 ))}
               </div>
