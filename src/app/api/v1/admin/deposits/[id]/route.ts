@@ -89,19 +89,17 @@ export async function PATCH(
     );
 
     try {
-      await createNotification({
-        userId: deposit.booking.renterId,
-        type: "SYSTEM",
-        title:
-          action === "RELEASE"
-            ? "Simulasi Deposit Dilepas"
-            : "Simulasi Pemotongan Deposit",
-        message:
-          action === "RELEASE"
-            ? `Simulasi deposit untuk booking "${deposit.booking.product.title}" telah dilepas penuh.`
-            : `Simulasi pemotongan deposit sebesar Rp${deductedAmount.toLocaleString("id-ID")} dicatat untuk "${deposit.booking.product.title}". Alasan: ${reason}`,
-        link: `/bookings/${deposit.bookingId}`,
-      });
+      await createNotification(
+        deposit.booking.renterId,
+        "SYSTEM",
+        action === "RELEASE"
+          ? "Simulasi Deposit Dilepas"
+          : "Simulasi Pemotongan Deposit",
+        action === "RELEASE"
+          ? `Simulasi deposit untuk booking "${deposit.booking.product.title}" telah dilepas penuh.`
+          : `Simulasi pemotongan deposit sebesar Rp${deductedAmount.toLocaleString("id-ID")} dicatat untuk "${deposit.booking.product.title}". Alasan: ${reason}`,
+        `/bookings/${deposit.bookingId}`
+      );
     } catch {}
 
     return successResponse(updated);
