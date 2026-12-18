@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Trash2, X, Plus } from "lucide-react";
+import { ArrowLeft, Trash2, X, Plus, PauseCircle, PlayCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -160,6 +160,30 @@ export default function EditProductPage({ params }: { params: { slug: string } }
     }
   }
 
+  async function handleTogglePause() {
+    if (!product) return;
+    const nextStatus = product.status === "ACTIVE" ? "PAUSED" : "ACTIVE";
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/v1/products/${product.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      if (!res.ok) throw new Error("Gagal mengubah status produk.");
+      setProduct((prev) => (prev ? { ...prev, status: nextStatus } : prev));
+      toast({
+        type: "success",
+        title: nextStatus === "PAUSED" ? "Listing dijeda sementara." : "Listing diaktifkan kembali.",
+      });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Gagal mengubah status produk.";
+      toast({ type: "error", title: message });
+    } finally {
+      setSaving(false);
+    }
+  }
+
   function handleNewImages(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files || []);
     const existing = product?.images.length || 0;
@@ -185,7 +209,24 @@ export default function EditProductPage({ params }: { params: { slug: string } }
           <ArrowLeft className="h-5 w-5" />
         </button>
         <h1 className="text-2xl font-bold text-text-primary">Edit Produk</h1>
-        <div className="ml-auto">
+        <div className="ml-auto flex items-center gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={handleTogglePause}
+            disabled={saving}
+          >
+            {product.status === "ACTIVE" ? (
+              <>
+                <PauseCircle className="h-4 w-4 mr-1" /> Jeda Listing
+              </>
+            ) : (
+              <>
+                <PlayCircle className="h-4 w-4 mr-1" /> Aktifkan
+              </>
+            )}
+          </Button>
           <Button variant="danger" size="sm" onClick={() => setArchiveModal(true)}>
             <Trash2 className="h-4 w-4 mr-1" /> Arsipkan
           </Button>
