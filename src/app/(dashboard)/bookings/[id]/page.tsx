@@ -79,6 +79,7 @@ export default function BookingDetailPage({ params }: { params: { id: string } }
 
   // Modal states
   const [payModal, setPayModal] = useState(false);
+  const [payOutcome, setPayOutcome] = useState<"SUCCESS" | "FAILED">("SUCCESS");
   const [handoverModal, setHandoverModal] = useState(false);
   const [returnModal, setReturnModal] = useState(false);
   const [disputeModal, setDisputeModal] = useState(false);
@@ -135,9 +136,15 @@ export default function BookingDetailPage({ params }: { params: { id: string } }
   }
 
   async function handlePay() {
-    const res = await doAction(`/api/v1/bookings/${params.id}/payments`);
+    const res = await doAction(`/api/v1/bookings/${params.id}/payments`, {
+      outcome: payOutcome,
+    });
     if (res) {
-      toast({ type: "success", title: "Pembayaran berhasil! Booking dikonfirmasi." });
+      if (payOutcome === "FAILED") {
+        toast({ type: "error", title: "Simulasi pembayaran gagal dicatat. Booking tetap menunggu pembayaran." });
+      } else {
+        toast({ type: "success", title: "Simulasi pembayaran berhasil! Booking dikonfirmasi." });
+      }
       setPayModal(false);
       fetchBooking();
     }
@@ -547,10 +554,25 @@ export default function BookingDetailPage({ params }: { params: { id: string } }
             <div className="flex justify-between text-sm"><span className="text-text-secondary">Biaya layanan</span><span>{formatRupiah(booking.serviceFee)}</span></div>
             <div className="flex justify-between font-bold pt-2 border-t border-border-primary"><span>Total</span><span>{formatRupiah(booking.grandTotal)}</span></div>
           </div>
-          <p className="text-xs text-text-tertiary">Ini adalah simulasi pembayaran. Tidak ada uang nyata yang ditransfer.</p>
+          <Select
+            label="Skenario Simulasi Pembayaran"
+            value={payOutcome}
+            onChange={(e) => setPayOutcome(e.target.value as "SUCCESS" | "FAILED")}
+            options={[
+              { value: "SUCCESS", label: "Simulasi Berhasil (Pembayaran Lunas)" },
+              { value: "FAILED", label: "Simulasi Gagal (Coba Ulang Pembayaran)" },
+            ]}
+          />
+          <p className="text-xs text-text-tertiary">Ini adalah simulasi pembayaran. Tidak ada uang nyata yang ditransfer atau ditahan.</p>
           <div className="flex gap-2 justify-end">
             <Button variant="ghost" onClick={() => setPayModal(false)}>Batal</Button>
-            <Button onClick={handlePay} loading={actionLoading}>Konfirmasi Bayar</Button>
+            <Button
+              variant={payOutcome === "FAILED" ? "danger" : "primary"}
+              onClick={handlePay}
+              loading={actionLoading}
+            >
+              {payOutcome === "FAILED" ? "Simulasikan Gagal" : "Konfirmasi Bayar"}
+            </Button>
           </div>
         </div>
       </Modal>
