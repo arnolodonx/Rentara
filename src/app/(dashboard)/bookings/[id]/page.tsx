@@ -67,8 +67,8 @@ type BookingDetail = {
     events?: { id: string; eventType: string; createdAt: string }[];
   }[];
   deposit?: { id: string; status: string; amount: number; deductedAmount: number; deductionReason?: string };
-  handovers: { id: string; status: string; location?: string; notes?: string; createdAt: string }[];
-  returnInspection?: { id: string; status: string; damageFound: boolean; damageNotes?: string };
+  handovers: { id: string; status: string; location?: string; notes?: string; evidenceKeys?: string[]; createdAt: string }[];
+  returnInspection?: { id: string; status: string; damageFound: boolean; damageNotes?: string; evidenceKeys?: string[] };
   dispute?: { id: string; status: string; reason: string; description: string; resolutionNote?: string };
   reviews: { id: string; rating: number; comment?: string; author: { id: string; name: string } }[];
 };
@@ -480,6 +480,15 @@ export default function BookingDetailPage({ params }: { params: { id: string } }
               <p className="text-text-secondary">Status: <span className="font-medium">{h.status}</span></p>
               {h.location && <p className="text-text-secondary">Lokasi: {h.location}</p>}
               {h.notes && <p className="text-text-secondary">Catatan: {h.notes}</p>}
+              {h.evidenceKeys && h.evidenceKeys.length > 0 && (
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {h.evidenceKeys.map((url, idx) => (
+                    <a key={`${h.id}-${idx}`} href={url} target="_blank" rel="noopener noreferrer">
+                      <img src={url} alt={`Bukti serah terima ${idx + 1}`} className="w-16 h-16 object-cover rounded-lg border border-border-primary hover:opacity-90" />
+                    </a>
+                  ))}
+                </div>
+              )}
               <p className="text-text-tertiary text-xs">{formatDateTime(h.createdAt)}</p>
             </div>
           ))}
@@ -496,6 +505,15 @@ export default function BookingDetailPage({ params }: { params: { id: string } }
             </span>
           </p>
           {booking.returnInspection.damageNotes && <p className="text-sm text-text-secondary">{booking.returnInspection.damageNotes}</p>}
+          {booking.returnInspection.evidenceKeys && booking.returnInspection.evidenceKeys.length > 0 && (
+            <div className="flex flex-wrap gap-2 pt-1">
+              {booking.returnInspection.evidenceKeys.map((url, idx) => (
+                <a key={`ret-${idx}`} href={url} target="_blank" rel="noopener noreferrer">
+                  <img src={url} alt={`Bukti pengembalian ${idx + 1}`} className="w-16 h-16 object-cover rounded-lg border border-border-primary hover:opacity-90" />
+                </a>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
