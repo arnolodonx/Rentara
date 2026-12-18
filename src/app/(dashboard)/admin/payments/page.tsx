@@ -16,8 +16,6 @@ import { useToast } from "@/components/ui/toast";
 import {
   formatRupiah,
   formatDateTime,
-  paymentStatusLabels,
-  depositStatusLabels,
 } from "@/lib/utils";
 
 type AdminPayment = {
@@ -34,7 +32,6 @@ type AdminPayment = {
   createdAt: string;
   booking: {
     id: string;
-    bookingCode: string;
     status: string;
     product: { id: string; title: string };
     renter: { id: string; name: string; email: string };
@@ -54,7 +51,6 @@ type AdminDeposit = {
   updatedAt: string;
   booking: {
     id: string;
-    bookingCode: string;
     status: string;
     product: { id: string; title: string };
     renter: { id: string; name: string };
@@ -219,7 +215,7 @@ function AdminPaymentsContent() {
         </div>
       ) : payments.length === 0 ? (
         <EmptyState
-          icon={CreditCard}
+          icon={<CreditCard className="h-12 w-12" strokeWidth={1.5} />}
           title="Belum ada catatan simulasi pembayaran"
           description="Tidak ada transaksi simulasi pada filter ini."
         />
@@ -233,7 +229,7 @@ function AdminPaymentsContent() {
                     <Link href={`/bookings/${p.bookingId}`} className="font-semibold text-text-primary hover:underline">
                       {p.booking.product.title}
                     </Link>
-                    <span className="text-xs font-mono text-text-tertiary">{p.booking.bookingCode}</span>
+                    <span className="text-xs font-mono text-text-tertiary">#{p.booking.id.slice(0, 8).toUpperCase()}</span>
                   </div>
                   <p className="text-sm text-text-secondary">
                     Penyewa: {p.booking.renter.name} → Pemilik: {p.booking.owner.name}
@@ -241,10 +237,7 @@ function AdminPaymentsContent() {
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
                   <span className="font-semibold text-text-primary">{formatRupiah(p.amount)}</span>
-                  <StatusBadge
-                    status={p.status}
-                    label={paymentStatusLabels[p.status as keyof typeof paymentStatusLabels] || p.status}
-                  />
+                  <StatusBadge type="payment" status={p.status} />
                 </div>
               </div>
               <div className="text-xs text-text-tertiary flex flex-wrap gap-x-4 gap-y-1">
@@ -290,10 +283,7 @@ function AdminPaymentsContent() {
                       <Link href={`/bookings/${dep.bookingId}`} className="font-medium text-text-primary hover:underline">
                         {dep.booking.product.title}
                       </Link>
-                      <StatusBadge
-                        status={dep.status}
-                        label={depositStatusLabels[dep.status as keyof typeof depositStatusLabels] || dep.status}
-                      />
+                      <StatusBadge type="deposit" status={dep.status} />
                     </div>
                     <p className="text-xs text-text-secondary">
                       Penyewa: {dep.booking.renter.name} · Nominal: {formatRupiah(dep.amount)}
