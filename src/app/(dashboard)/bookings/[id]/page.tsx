@@ -20,7 +20,7 @@ import { UserAvatar } from "@/components/ui/user-avatar";
 import { StartChatButton } from "@/components/messages/start-chat-button";
 import {
   formatRupiah, formatDate, formatDateTime, formatRelative,
-  bookingStatusLabels, depositStatusLabels,
+  bookingStatusLabels, depositStatusLabels, paymentStatusLabels,
 } from "@/lib/utils";
 
 type BookingDetail = {
@@ -50,8 +50,19 @@ type BookingDetail = {
   };
   renter: { id: string; name: string; email: string; phone?: string; address?: string | null; avatarUrl?: string };
   owner: { id: string; name: string; email: string; phone?: string; avatarUrl?: string };
-  payments: { id: string; status: string; amount: number; purpose: string; paidAt?: string }[];
-  deposit?: { id: string; status: string; amount: number; deductedAmount: number };
+  payments: {
+    id: string;
+    status: string;
+    amount: number;
+    purpose: string;
+    paidAt?: string;
+    failedAt?: string;
+    refundedAt?: string;
+    refundAmount?: number;
+    createdAt: string;
+    events?: { id: string; eventType: string; createdAt: string }[];
+  }[];
+  deposit?: { id: string; status: string; amount: number; deductedAmount: number; deductionReason?: string };
   handovers: { id: string; status: string; location?: string; notes?: string; createdAt: string }[];
   returnInspection?: { id: string; status: string; damageFound: boolean; damageNotes?: string };
   dispute?: { id: string; status: string; reason: string; description: string; resolutionNote?: string };
@@ -272,11 +283,72 @@ export default function BookingDetailPage({ params }: { params: { id: string } }
           </div>
         </div>
         {booking.deposit && (
-          <div className="mt-2 p-2 bg-surface-secondary rounded-lg text-xs text-text-secondary">
-            Status deposit: <span className="font-medium">{depositStatusLabels[booking.deposit.status as keyof typeof depositStatusLabels] || booking.deposit.status}</span>
+          <div className="mt-2 p-2.5 bg-surface-secondary rounded-lg text-xs text-text-secondary space-y-1">
+            <div>
+              Status deposit:{" "}
+              <span className="font-medium">
+                {depositStatusLabels[booking.deposit.status as keyof typeof depositStatusLabels] || booking.deposit.status}
+              </span>
+              {booking.deposit.deductedAmount > 0 && (
+                <span className="ml-2 text-status-danger-text font-medium">
+                  (Dipotong {formatRupiah(booking.deposit.deductedAmount)})
+                </span>
+              )}
+            </div>
+            {booking.deposit.deductionReason && (
+              <p className="text-text-tertiary">Catatan: {booking.deposit.deductionReason}</p>
+            )}
           </div>
         )}
       </div>
+
+      {/* Simulated Payment History */}
+      {booking.payments && booking.payments.length > 0 && (
+        <div className="card p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-semibold text-text-primary flex items-center gap-2">
+              <CreditCard className="h-4 w-4 text-text-tertiary" />
+              Riwayat Simulasi Pembayaran
+            </h2>
+            <span className="text-xs text-text-tertiary">Catatan simulasi</span>
+          </div>
+          <div className="space-y-2.5">
+            {booking.payments.map((p) => (
+              <div key={p.id} className="p-3 rounded-lg border border-border-primary bg-surface-secondary/40 space-y-2">
+                <div className="flex items-center justify-between gap-2 text-sm">
+                  <span className="font-medium text-text-primary">{formatRupiah(p.amount)}</span>
+                  <StatusBadge
+                    status={p.status}
+                    label={paymentStatusLabels[p.status as keyof typeof paymentStatusLabels] || p.status}
+                  />
+                </div>
+                <div className="text-xs text-text-tertiary flex flex-wrap gap-x-4 gap-y-1">
+                  <span>Dibuat: {formatDateTime(p.createdAt)}</span>
+                  {p.paidAt && <span>Lunas: {formatDateTime(p.paidAt)}</span>}
+                  {p.failedAt && <span>Gagal: {formatDateTime(p.failedAt)}</span>}
+                  {p.refundedAt && (
+                    <span>
+                      Refund: {formatRupiah(p.refundAmount ?? p.amount)} ({formatDateTime(p.refundedAt)})
+                    </span>
+                  )}
+                </div>
+                {p.events && p.events.length > 0 && (
+                  <div className="pt-1.5 border-t border-border-primary flex flex-wrap gap-1.5">
+                    {p.events.map((ev) => (
+                      <span
+                        key={ev.id}
+                        className="inline-flex items-center px-2 py-0.5 rounded bg-surface-tertiary text-[11px] font-mono text-text-secondary"
+                      >
+                        {ev.eventType}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Parties */}
       <div className="card p-4 space-y-3">
