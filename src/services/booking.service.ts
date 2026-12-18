@@ -16,8 +16,17 @@ export async function checkAvailability(productId: string, startAt: Date, endAt:
   };
   if (excludeBookingId) where.id = { not: excludeBookingId };
 
-  const conflict = await prisma.booking.findFirst({ where });
-  return !conflict;
+  const [conflict, blocked] = await Promise.all([
+    prisma.booking.findFirst({ where }),
+    prisma.availabilityBlock.findFirst({
+      where: {
+        productId,
+        startAt: { lt: endAt },
+        endAt: { gt: startAt },
+      },
+    }),
+  ]);
+  return !conflict && !blocked;
 }
 
 export async function createBooking(
