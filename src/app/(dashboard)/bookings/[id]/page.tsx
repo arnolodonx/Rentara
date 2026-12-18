@@ -96,6 +96,7 @@ export default function BookingDetailPage({ params }: { params: { id: string } }
   const [evidenceUploading, setEvidenceUploading] = useState(false);
   const [returnDamage, setReturnDamage] = useState(false);
   const [returnNotes, setReturnNotes] = useState("");
+  const [returnEvidence, setReturnEvidence] = useState<string[]>([]);
   const [disputeReason, setDisputeReason] = useState("");
   const [disputeDesc, setDisputeDesc] = useState("");
   const [reviewRating, setReviewRating] = useState(0);
@@ -193,10 +194,15 @@ export default function BookingDetailPage({ params }: { params: { id: string } }
   }
 
   async function handleReturn() {
-    const res = await doAction(`/api/v1/bookings/${params.id}/return`, { damageFound: returnDamage, damageNotes: returnNotes });
+    const res = await doAction(`/api/v1/bookings/${params.id}/return`, {
+      damageFound: returnDamage,
+      damageNotes: returnNotes,
+      evidenceKeys: returnEvidence,
+    });
     if (res) {
       toast({ type: "success", title: "Pengembalian berhasil dicatat." });
       setReturnModal(false);
+      setReturnEvidence([]);
       fetchBooking();
     }
   }
@@ -684,6 +690,33 @@ export default function BookingDetailPage({ params }: { params: { id: string } }
             </div>
           )}
           {!isOwner && <p className="text-sm text-text-secondary">Konfirmasi bahwa Anda telah mengembalikan barang kepada pemilik.</p>}
+          <div className="space-y-2">
+            <label className="label">Bukti Foto Kondisi Pengembalian (opsional, maks 5MB)</label>
+            <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-border-primary bg-surface-secondary hover:bg-surface-tertiary text-xs font-medium cursor-pointer">
+              <Upload className="h-3.5 w-3.5" />
+              {evidenceUploading ? "Mengunggah..." : "Pilih Foto Pengembalian"}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                disabled={evidenceUploading}
+                onChange={async (e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = "";
+                  if (!f) return;
+                  const url = await uploadEvidence(f, "RETURN");
+                  if (url) setReturnEvidence((prev) => [...prev, url]);
+                }}
+              />
+            </label>
+            {returnEvidence.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {returnEvidence.map((url) => (
+                  <img key={url} src={url} alt="Bukti pengembalian" className="w-14 h-14 object-cover rounded-lg border border-border-primary" />
+                ))}
+              </div>
+            )}
+          </div>
           <div className="flex gap-2 justify-end">
             <Button variant="ghost" onClick={() => setReturnModal(false)}>Batal</Button>
             <Button onClick={handleReturn} loading={actionLoading}>Konfirmasi</Button>
