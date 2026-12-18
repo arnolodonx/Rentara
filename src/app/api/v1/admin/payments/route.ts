@@ -25,7 +25,6 @@ export async function GET(request: Request) {
           booking: {
             select: {
               id: true,
-              bookingCode: true,
               status: true,
               product: { select: { id: true, title: true } },
               renter: { select: { id: true, name: true, email: true } },
@@ -44,7 +43,6 @@ export async function GET(request: Request) {
           booking: {
             select: {
               id: true,
-              bookingCode: true,
               status: true,
               product: { select: { id: true, title: true } },
               renter: { select: { id: true, name: true } },
