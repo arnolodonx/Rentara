@@ -21,7 +21,7 @@ import { StartChatButton } from "@/components/messages/start-chat-button";
 import { BookingStatusTimeline } from "@/components/bookings/status-timeline";
 import {
   formatRupiah, formatDate, formatDateTime, formatRelative,
-  bookingStatusLabels, depositStatusLabels, paymentStatusLabels,
+  bookingStatusLabels, depositStatusLabels,
 } from "@/lib/utils";
 
 type BookingDetail = {
@@ -375,10 +375,7 @@ export default function BookingDetailPage({ params }: { params: { id: string } }
               <div key={p.id} className="p-3 rounded-lg border border-border-primary bg-surface-secondary/40 space-y-2">
                 <div className="flex items-center justify-between gap-2 text-sm">
                   <span className="font-medium text-text-primary">{formatRupiah(p.amount)}</span>
-                  <StatusBadge
-                    status={p.status}
-                    label={paymentStatusLabels[p.status as keyof typeof paymentStatusLabels] || p.status}
-                  />
+                  <StatusBadge type="payment" status={p.status} />
                 </div>
                 <div className="text-xs text-text-tertiary flex flex-wrap gap-x-4 gap-y-1">
                   <span>Dibuat: {formatDateTime(p.createdAt)}</span>
