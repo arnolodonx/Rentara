@@ -118,13 +118,59 @@ export async function cancelBooking(bookingId: string, userId: string, note?: st
   const cancellableStatuses: BookingStatus[] = ["PENDING_OWNER", "AWAITING_PAYMENT", "CONFIRMED"];
   if (!cancellableStatuses.includes(booking.status)) throw new Error("CANNOT_CANCEL");
 
-  return prisma.booking.update({
-    where: { id: bookingId },
-    data: {
-      status: "CANCELLED",
-      cancellationNote: note,
-      cancelledAt: new Date(),
-    },
+  const now = new Date();
+
+  return prisma.$transaction(async (tx) => {
+    if (booking.status === "CONFIRMED") {
+      const paidPayments = await tx.payment.findMany({
+        where: { bookingId, status: "PAID" },
+      });
+
+      for (const payment of paidPayments) {
+        await tx.payment.update({
+          where: { id: payment.id },
+          data: {
+            status: "REFUNDED",
+            refundedAt: now,
+            refundAmount: payment.amount,
+          },
+        });
+
+        await tx.paymentEvent.create({
+          data: {
+            paymentId: payment.id,
+            eventType: "PAYMENT_REFUNDED",
+            eventKey: `${payment.idempotencyKey}-refund-${now.getTime()}`,
+            payload: {
+              refundAmount: payment.amount,
+              cancelledBy: userId,
+              simulatedAt: now.toISOString(),
+            },
+          },
+        });
+      }
+
+      const deposit = await tx.deposit.findUnique({ where: { bookingId } });
+      if (deposit && deposit.status === "HELD") {
+        await tx.deposit.update({
+          where: { id: deposit.id },
+          data: {
+            status: "RELEASED",
+            releasedAt: now,
+            deductionReason: "Booking dibatalkan — simulasi deposit dikembalikan penuh",
+          },
+        });
+      }
+    }
+
+    return tx.booking.update({
+      where: { id: bookingId },
+      data: {
+        status: "CANCELLED",
+        cancellationNote: note,
+        cancelledAt: now,
+      },
+    });
   });
 }
 
