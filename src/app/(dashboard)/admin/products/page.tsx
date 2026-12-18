@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Package, Search, ShieldAlert, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { StatusBadge } from "@/components/ui/badge";
+import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
 import { Modal } from "@/components/ui/modal";
@@ -23,7 +23,7 @@ type AdminProduct = {
   pricePerDay: number;
   moderationNote?: string | null;
   createdAt: string;
-  owner: { id: string; name: string; email: string; campus?: string | null };
+  owner: { id: string; name: string; email: string; universityName?: string | null };
   category: { id: string; name: string };
   images: { url: string }[];
   _count: { bookings: number };
@@ -156,7 +156,7 @@ function AdminProductsContent() {
         </div>
       ) : products.length === 0 ? (
         <EmptyState
-          icon={Package}
+          icon={<Package className="h-12 w-12" strokeWidth={1.5} />}
           title="Tidak ada produk ditemukan"
           description="Coba ubah filter status atau kata kunci pencarian."
         />
@@ -181,17 +181,24 @@ function AdminProductsContent() {
               <div className="flex-1 min-w-0 space-y-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <h2 className="font-semibold text-text-primary truncate">{product.title}</h2>
-                  <StatusBadge
-                    status={product.status}
-                    label={productStatusLabels[product.status] || product.status}
-                  />
+                  <Badge
+                    variant={
+                      product.status === "ACTIVE"
+                        ? "success"
+                        : product.status === "PAUSED"
+                          ? "warning"
+                          : "neutral"
+                    }
+                  >
+                    {productStatusLabels[product.status] || product.status}
+                  </Badge>
                 </div>
                 <p className="text-sm text-text-secondary">
                   {product.category.name} · {formatRupiah(product.pricePerDay)}/hari · {product._count.bookings} booking
                 </p>
                 <p className="text-xs text-text-tertiary">
                   Pemilik: {product.owner.name} ({product.owner.email})
-                  {product.owner.campus ? ` · ${product.owner.campus}` : ""} · {formatRelative(product.createdAt)}
+                  {product.owner.universityName ? ` · ${product.owner.universityName}` : ""} · {formatRelative(product.createdAt)}
                 </p>
                 {product.moderationNote && (
                   <p className="text-xs text-status-warning-text bg-status-warning-bg px-2 py-1 rounded inline-block mt-1">
