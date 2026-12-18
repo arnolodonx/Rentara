@@ -17,17 +17,17 @@ Rentara adalah marketplace peer-to-peer berbasis web yang menghubungkan mahasisw
 
 ## Fitur Utama
 
-- **Autentikasi** — Register, login, session management berbasis JWT
-- **Marketplace** — Browse produk, search, filter kategori, sort, pagination
-- **Manajemen Produk** — Buat, edit, arsipkan produk, upload foto
-- **Booking** — Buat booking, persetujuan pemilik, anti-double-booking
-- **Pembayaran Simulasi** — Sistem pembayaran simulasi (tidak ada uang nyata)
-- **Deposit** — Manajemen deposit dengan penahanan dan pelepasan simulasi
-- **Siklus Sewa** — Serah terima, pengembalian, inspeksi kerusakan
+- **Autentikasi** — Register (kampus & NIM), login, session management berbasis JWT, verifikasi KTM mahasiswa
+- **Marketplace** — Browse produk, search, filter kategori/kondisi/harga/lokasi, sort, pagination, galeri interaktif
+- **Manajemen Produk** — Buat, edit, jeda (pause), arsipkan produk, upload foto, blokir tanggal ketersediaan
+- **Booking** — Buat booking, persetujuan pemilik, pembatalan, auto-expire, linimasa status, anti-double-booking
+- **Pembayaran Simulasi** — Sistem pembayaran simulasi (sukses/gagal, riwayat event, idempotency, refund pembatalan — tidak ada uang nyata)
+- **Deposit** — Manajemen deposit simulasi terpisah (tahan, lepas, potong dengan audit log & penahanan saat sengketa)
+- **Siklus Sewa** — Serah terima + bukti foto, pengembalian + bukti foto, inspeksi kerusakan
 - **Sengketa** — Pengajuan dan penyelesaian sengketa oleh admin
-- **Ulasan** — Rating dan komentar setelah sewa selesai
-- **Notifikasi** — Notifikasi in-app untuk setiap event penting
-- **Admin Dashboard** — Kelola pengguna, verifikasi, moderasi, audit log
+- **Ulasan** — Rating dan komentar setelah sewa selesai (satu ulasan per pihak per booking)
+- **Notifikasi & Pesan** — Notifikasi in-app real-time dan chat antar mahasiswa + fitur Sekitar Saya
+- **Admin Dashboard** — Overview, pengguna, verifikasi KTM, moderasi produk, sengketa, monitoring simulasi pembayaran, audit log
 
 ## Prasyarat
 
@@ -117,6 +117,7 @@ Buka http://localhost:3000
 npm run dev          # Development server
 npm run build        # Production build
 npm run typecheck    # TypeScript check
+npm run test         # Jalankan unit tests (node:test via tsx)
 npm run lint         # ESLint check
 npm run db:studio    # Prisma Studio (GUI database)
 npm run db:seed      # Seed data
