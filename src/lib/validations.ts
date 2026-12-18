@@ -135,6 +135,17 @@ export const updateProductSchema = createProductSchema.partial().extend({
   status: z.enum(["ACTIVE", "PAUSED", "ARCHIVED"]).optional(),
 });
 
+export const availabilityBlockSchema = z
+  .object({
+    startAt: z.string().datetime("Format tanggal mulai tidak valid"),
+    endAt: z.string().datetime("Format tanggal selesai tidak valid"),
+    reason: z.string().trim().max(200, "Alasan maksimal 200 karakter").optional(),
+  })
+  .refine((data) => new Date(data.endAt) > new Date(data.startAt), {
+    message: "Tanggal selesai harus setelah tanggal mulai",
+    path: ["endAt"],
+  });
+
 // ─── Booking Schemas ──────────────────────────────────
 
 export const createBookingSchema = z
