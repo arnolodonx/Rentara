@@ -227,3 +227,22 @@ export async function completeBooking(bookingId: string) {
     },
   });
 }
+
+export async function expireOverdueBookings(userId?: string) {
+  const now = new Date();
+  const where: Prisma.BookingWhereInput = {
+    status: "AWAITING_PAYMENT",
+    paymentDeadline: { lt: now },
+  };
+  if (userId) {
+    where.OR = [{ renterId: userId }, { ownerId: userId }];
+  }
+
+  return prisma.booking.updateMany({
+    where,
+    data: {
+      status: "EXPIRED",
+      expiredAt: now,
+    },
+  });
+}
