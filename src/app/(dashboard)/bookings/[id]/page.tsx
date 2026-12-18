@@ -18,6 +18,7 @@ import { useToast } from "@/components/ui/toast";
 import { SkeletonCard } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { StartChatButton } from "@/components/messages/start-chat-button";
+import { BookingStatusTimeline } from "@/components/bookings/status-timeline";
 import {
   formatRupiah, formatDate, formatDateTime, formatRelative,
   bookingStatusLabels, depositStatusLabels, paymentStatusLabels,
@@ -41,6 +42,9 @@ type BookingDetail = {
   paymentDeadline?: string;
   approvedAt?: string;
   paidAt?: string;
+  cancelledAt?: string;
+  rejectedAt?: string;
+  expiredAt?: string;
   completedAt?: string;
   createdAt: string;
   product: {
@@ -245,6 +249,18 @@ export default function BookingDetailPage({ params }: { params: { id: string } }
           <StatusBadge type="booking" status={booking.status} />
         </div>
       </div>
+
+      {/* Booking Timeline */}
+      <BookingStatusTimeline
+        status={booking.status}
+        createdAt={booking.createdAt}
+        approvedAt={booking.approvedAt}
+        paidAt={booking.paidAt}
+        cancelledAt={booking.cancelledAt}
+        rejectedAt={booking.rejectedAt}
+        expiredAt={booking.expiredAt}
+        completedAt={booking.completedAt}
+      />
 
       {/* Product info */}
       <div className="card p-4">
