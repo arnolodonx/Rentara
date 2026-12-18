@@ -30,7 +30,7 @@ export async function GET(request: Request) {
       prisma.product.findMany({
         where,
         include: {
-          owner: { select: { id: true, name: true, email: true, campus: true } },
+          owner: { select: { id: true, name: true, email: true, universityName: true } },
           category: { select: { id: true, name: true } },
           images: { orderBy: { sortOrder: "asc" }, take: 1 },
           _count: { select: { bookings: true } },
