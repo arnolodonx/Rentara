@@ -196,6 +196,7 @@ export const simulatePaymentSchema = z.object({
 export const handoverSchema = z.object({
   location: z.string().max(200).optional(),
   notes: z.string().max(1000).optional(),
+  evidenceKeys: z.array(z.string().max(500)).max(5).optional(),
 });
 
 // ─── Return Schemas ───────────────────────────────────
@@ -203,6 +204,7 @@ export const handoverSchema = z.object({
 export const returnInspectionSchema = z.object({
   damageFound: z.boolean(),
   damageNotes: z.string().max(2000).optional(),
+  evidenceKeys: z.array(z.string().max(500)).max(5).optional(),
 });
 
 // ─── Dispute Schemas ──────────────────────────────────
