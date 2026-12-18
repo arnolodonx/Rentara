@@ -112,11 +112,27 @@ export async function simulatePaymentFailure(paymentId: string, reason?: string)
   });
 }
 
-export async function processPaymentForBooking(bookingId: string, userId: string) {
-  const idempotencyKey = `pay-${bookingId}-${userId}-${Date.now()}`;
+export async function processPaymentForBooking(
+  bookingId: string,
+  userId: string,
+  options?: {
+    outcome?: "SUCCESS" | "FAILED";
+    idempotencyKey?: string;
+    reason?: string;
+  }
+) {
+  const idempotencyKey = options?.idempotencyKey || `pay-${bookingId}-${userId}-${Date.now()}`;
   const payment = await createPayment(bookingId, userId, idempotencyKey);
-  const result = await simulatePaymentSuccess(payment.id);
-  return result;
+
+  // Return existing terminal result on idempotent replay
+  if (payment.status !== "PENDING") {
+    return payment;
+  }
+
+  if (options?.outcome === "FAILED") {
+    return simulatePaymentFailure(payment.id, options.reason);
+  }
+  return simulatePaymentSuccess(payment.id);
 }
 
 export async function getPaymentsByBooking(bookingId: string) {
