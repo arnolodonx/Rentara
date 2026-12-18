@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import {
-  Users, UserCheck, UserRoundSearch, Package, CalendarCheck, AlertTriangle, FileCheck, Clock,
+  Users, UserCheck, UserRoundSearch, Package, CalendarCheck, AlertTriangle, FileCheck, Clock, CreditCard,
 } from "lucide-react";
 import { SkeletonCard } from "@/components/ui/skeleton";
 import { formatRelative, formatRupiah } from "@/lib/utils";
@@ -162,11 +162,13 @@ export default function AdminPage() {
       </div>
 
       {/* Quick links */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {[
           { label: "Kelola Pengguna", href: "/admin/users", icon: Users },
           { label: "Verifikasi", href: "/admin/verifications", icon: FileCheck },
+          { label: "Moderasi Produk", href: "/admin/products", icon: Package },
           { label: "Sengketa", href: "/admin/disputes", icon: AlertTriangle },
+          { label: "Pembayaran", href: "/admin/payments", icon: CreditCard },
           { label: "Audit Log", href: "/admin/audit-logs", icon: Clock },
         ].map((link) => (
           <Link key={link.href} href={link.href} className="card p-4 flex flex-col items-center gap-2 text-center hover:shadow-md transition-shadow">
