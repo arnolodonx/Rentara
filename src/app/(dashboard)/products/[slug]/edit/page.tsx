@@ -10,6 +10,7 @@ import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { SkeletonCard } from "@/components/ui/skeleton";
+import { AvailabilityBlockManager } from "@/components/products/availability-manager";
 
 type Category = { id: string; name: string; slug: string };
 type Product = {
@@ -268,6 +269,10 @@ export default function EditProductPage({ params }: { params: { slug: string } }
           <Button type="submit" loading={saving} className="flex-1">Simpan Perubahan</Button>
         </div>
       </form>
+
+      <div className="mt-6">
+        <AvailabilityBlockManager productId={product.id} />
+      </div>
 
       <ConfirmDialog
         open={archiveModal}
