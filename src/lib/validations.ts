@@ -291,6 +291,22 @@ export const moderationActionSchema = z.object({
   moderationNote: z.string().max(1000).optional(),
 });
 
+export const depositSettlementSchema = z
+  .object({
+    action: z.enum(["RELEASE", "DEDUCT"]),
+    deductedAmount: z.coerce.number().int().min(0).optional(),
+    reason: z.string().trim().max(1000).optional(),
+  })
+  .refine(
+    (data) =>
+      data.action === "RELEASE" ||
+      ((data.deductedAmount ?? 0) > 0 && Boolean(data.reason && data.reason.length >= 5)),
+    {
+      message: "Pemotongan deposit memerlukan nominal > 0 dan alasan minimal 5 karakter",
+      path: ["deductedAmount"],
+    }
+  );
+
 // ─── Messaging Schemas ────────────────────────────────
 
 export const startConversationSchema = z.object({
