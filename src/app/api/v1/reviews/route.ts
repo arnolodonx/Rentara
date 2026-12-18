@@ -3,6 +3,7 @@ import { successResponse, createdResponse, errorResponse, validationError, requi
 import { createReviewSchema } from "@/lib/validations";
 import { prisma } from "@/lib/prisma";
 import { getPaginationMeta } from "@/lib/utils";
+import * as notificationService from "@/services/notification.service";
 
 export async function POST(request: NextRequest) {
   try {
@@ -13,10 +14,18 @@ export async function POST(request: NextRequest) {
     const parsed = createReviewSchema.safeParse(body);
     if (!parsed.success) return validationError(parsed.error);
 
-    const booking = await prisma.booking.findUnique({ where: { id: parsed.data.bookingId } });
+    const booking = await prisma.booking.findUnique({
+      where: { id: parsed.data.bookingId },
+      include: { product: { select: { title: true } } },
+    });
     if (!booking) return errorResponse("NOT_FOUND", "Booking tidak ditemukan.", 404);
     if (booking.status !== "COMPLETED") return businessRuleError("NOT_COMPLETED", "Ulasan hanya dapat diberikan setelah transaksi selesai.");
     if (booking.renterId !== user!.id && booking.ownerId !== user!.id) return errorResponse("FORBIDDEN", "Anda tidak terlibat dalam transaksi ini.", 403);
+
+    const expectedTargetId = user!.id === booking.renterId ? booking.ownerId : booking.renterId;
+    if (parsed.data.targetId !== expectedTargetId) {
+      return businessRuleError("INVALID_TARGET", "Penerima ulasan harus pihak lawan dalam transaksi.");
+    }
 
     const existing = await prisma.review.findUnique({
       where: { bookingId_authorId: { bookingId: parsed.data.bookingId, authorId: user!.id } },
@@ -27,12 +36,22 @@ export async function POST(request: NextRequest) {
       data: {
         bookingId: parsed.data.bookingId,
         authorId: user!.id,
-        targetId: parsed.data.targetId,
+        targetId: expectedTargetId,
         rating: parsed.data.rating,
         comment: parsed.data.comment,
       },
       include: { author: { select: { id: true, name: true } } },
     });
+
+    try {
+      await notificationService.createNotification({
+        userId: expectedTargetId,
+        type: "REVIEW_RECEIVED",
+        title: "Ulasan Baru Diterima",
+        message: `${review.author.name} memberikan rating ${parsed.data.rating}/5 untuk transaksi "${booking.product.title}".`,
+        link: `/bookings/${booking.id}`,
+      });
+    } catch {}
 
     return createdResponse(review);
   } catch (err) {
