@@ -34,22 +34,23 @@ export async function POST(request: Request, { params }: { params: { id: string 
         include: { product: { select: { title: true } } },
       });
       if (booking) {
+        const ref = booking.id.slice(0, 8).toUpperCase();
         if (result.status === "PAID") {
-          await notificationService.createNotification({
-            userId: booking.ownerId,
-            type: "PAYMENT_RECEIVED",
-            title: "Simulasi Pembayaran Diterima",
-            message: `Pembayaran simulasi untuk booking "${booking.product.title}" (${booking.bookingCode}) berhasil diproses.`,
-            link: `/bookings/${booking.id}`,
-          });
+          await notificationService.createNotification(
+            booking.ownerId,
+            "PAYMENT_RECEIVED",
+            "Simulasi Pembayaran Diterima",
+            `Pembayaran simulasi untuk booking "${booking.product.title}" (#${ref}) berhasil diproses.`,
+            `/bookings/${booking.id}`
+          );
         } else if (result.status === "FAILED") {
-          await notificationService.createNotification({
-            userId: booking.renterId,
-            type: "PAYMENT_FAILED",
-            title: "Simulasi Pembayaran Gagal",
-            message: `Simulasi pembayaran untuk booking "${booking.product.title}" (${booking.bookingCode}) gagal. Silakan coba lagi.`,
-            link: `/bookings/${booking.id}`,
-          });
+          await notificationService.createNotification(
+            booking.renterId,
+            "PAYMENT_FAILED",
+            "Simulasi Pembayaran Gagal",
+            `Simulasi pembayaran untuk booking "${booking.product.title}" (#${ref}) gagal. Silakan coba lagi.`,
+            `/bookings/${booking.id}`
+          );
         }
       }
     } catch {}
