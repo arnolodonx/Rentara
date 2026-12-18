@@ -44,13 +44,13 @@ export async function POST(request: NextRequest) {
     });
 
     try {
-      await notificationService.createNotification({
-        userId: expectedTargetId,
-        type: "REVIEW_RECEIVED",
-        title: "Ulasan Baru Diterima",
-        message: `${review.author.name} memberikan rating ${parsed.data.rating}/5 untuk transaksi "${booking.product.title}".`,
-        link: `/bookings/${booking.id}`,
-      });
+      await notificationService.createNotification(
+        expectedTargetId,
+        "REVIEW_RECEIVED",
+        "Ulasan Baru Diterima",
+        `${review.author.name} memberikan rating ${parsed.data.rating}/5 untuk transaksi "${booking.product.title}".`,
+        `/bookings/${booking.id}`
+      );
     } catch {}
 
     return createdResponse(review);
