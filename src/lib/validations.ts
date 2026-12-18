@@ -181,6 +181,16 @@ export const createPaymentSchema = z.object({
     .max(255, "Idempotency key terlalu panjang"),
 });
 
+export const simulatePaymentSchema = z.object({
+  outcome: z.enum(["SUCCESS", "FAILED"]).default("SUCCESS"),
+  idempotencyKey: z
+    .string()
+    .min(1, "Idempotency key wajib")
+    .max(255, "Idempotency key terlalu panjang")
+    .optional(),
+  reason: z.string().max(500, "Alasan maksimal 500 karakter").optional(),
+});
+
 // ─── Handover Schemas ─────────────────────────────────
 
 export const handoverSchema = z.object({
