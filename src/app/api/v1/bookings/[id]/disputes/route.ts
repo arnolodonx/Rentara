@@ -51,13 +51,14 @@ export async function POST(request: Request, { params }: { params: { id: string 
 
     try {
       const counterpartyId = user!.id === booking.renterId ? booking.ownerId : booking.renterId;
-      await notificationService.createNotification({
-        userId: counterpartyId,
-        type: "DISPUTE_OPENED",
-        title: "Sengketa Baru Dibuka",
-        message: `Sengketa dibuka untuk booking "${booking.product.title}" (${booking.bookingCode}). Settlement deposit ditahan hingga admin meninjau.`,
-        link: `/bookings/${booking.id}`,
-      });
+      const ref = booking.id.slice(0, 8).toUpperCase();
+      await notificationService.createNotification(
+        counterpartyId,
+        "DISPUTE_OPENED",
+        "Sengketa Baru Dibuka",
+        `Sengketa dibuka untuk booking "${booking.product.title}" (#${ref}). Settlement deposit ditahan hingga admin meninjau.`,
+        `/bookings/${booking.id}`
+      );
     } catch {}
 
     return createdResponse(dispute);
