@@ -28,6 +28,6 @@ describe("src/lib/geo", () => {
 
   it("formats short distances in meters and longer distances in km", () => {
     assert.equal(formatDistance(0.45), "450 m");
-    assert.equal(formatDistance(3.46), "3.5 km");
+    assert.equal(formatDistance(3.46), "3,5 km");
   });
 });
