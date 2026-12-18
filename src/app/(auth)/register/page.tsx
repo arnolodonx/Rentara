@@ -42,6 +42,13 @@ export default function RegisterPage() {
       });
   }, []);
 
+  function updateField(field: keyof typeof form, value: string) {
+    setForm((prev) => ({ ...prev, [field]: value }));
+    if (errors[field]) {
+      setErrors((prev) => ({ ...prev, [field]: "" }));
+    }
+  }
+
   function validate() {
     const e: Record<string, string> = {};
     if (!form.name || form.name.length < 2) e.name = "Nama minimal 2 karakter";
@@ -104,7 +111,7 @@ export default function RegisterPage() {
           name="name"
           placeholder="Nama lengkap Anda"
           value={form.name}
-          onChange={(e) => setForm({ ...form, name: e.target.value })}
+          onChange={(e) => updateField("name", e.target.value)}
           error={errors.name}
           autoComplete="name"
           required
@@ -115,7 +122,7 @@ export default function RegisterPage() {
           name="email"
           placeholder="nama@email.com"
           value={form.email}
-          onChange={(e) => setForm({ ...form, email: e.target.value })}
+          onChange={(e) => updateField("email", e.target.value)}
           error={errors.email}
           autoComplete="email"
           required
@@ -126,7 +133,7 @@ export default function RegisterPage() {
           name="password"
           placeholder="Minimal 8 karakter"
           value={form.password}
-          onChange={(e) => setForm({ ...form, password: e.target.value })}
+          onChange={(e) => updateField("password", e.target.value)}
           error={errors.password}
           helperText="Harus mengandung huruf besar, huruf kecil, dan angka"
           autoComplete="new-password"
@@ -138,14 +145,14 @@ export default function RegisterPage() {
           name="phone"
           placeholder="08xxxxxxxxxx"
           value={form.phone}
-          onChange={(e) => setForm({ ...form, phone: e.target.value })}
+          onChange={(e) => updateField("phone", e.target.value)}
           error={errors.phone}
         />
         <Select
           label="Asal Perguruan Tinggi (Opsional)"
           name="universityId"
           value={form.universityId}
-          onChange={(e) => setForm({ ...form, universityId: e.target.value })}
+          onChange={(e) => updateField("universityId", e.target.value)}
           error={errors.universityId}
           options={[
             { value: "", label: "Pilih perguruan tinggi..." },
@@ -157,7 +164,7 @@ export default function RegisterPage() {
           name="studentId"
           placeholder="Contoh: 2021010001"
           value={form.studentId}
-          onChange={(e) => setForm({ ...form, studentId: e.target.value })}
+          onChange={(e) => updateField("studentId", e.target.value)}
           error={errors.studentId}
         />
         <Button type="submit" loading={loading} className="w-full">

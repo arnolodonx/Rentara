@@ -1,13 +1,17 @@
 import { errorResponse, successResponse, createdResponse, requireAuth, forbiddenError, businessRuleError, notFoundError, validationError } from "@/lib/api-utils";
 import { createDisputeSchema } from "@/lib/validations";
 import { prisma } from "@/lib/prisma";
+import * as notificationService from "@/services/notification.service";
 
 export async function POST(request: Request, { params }: { params: { id: string } }) {
   try {
     const { user, error } = await requireAuth();
     if (error) return error;
 
-    const booking = await prisma.booking.findUnique({ where: { id: params.id } });
+    const booking = await prisma.booking.findUnique({
+      where: { id: params.id },
+      include: { product: { select: { title: true } } },
+    });
     if (!booking) return notFoundError("Booking tidak ditemukan.");
     if (booking.renterId !== user!.id && booking.ownerId !== user!.id) return forbiddenError();
 
@@ -44,6 +48,18 @@ export async function POST(request: Request, { params }: { params: { id: string 
       });
       return d;
     });
+
+    try {
+      const counterpartyId = user!.id === booking.renterId ? booking.ownerId : booking.renterId;
+      const ref = booking.id.slice(0, 8).toUpperCase();
+      await notificationService.createNotification(
+        counterpartyId,
+        "DISPUTE_OPENED",
+        "Sengketa Baru Dibuka",
+        `Sengketa dibuka untuk booking "${booking.product.title}" (#${ref}). Settlement deposit ditahan hingga admin meninjau.`,
+        `/bookings/${booking.id}`
+      );
+    } catch {}
 
     return createdResponse(dispute);
   } catch (err) {

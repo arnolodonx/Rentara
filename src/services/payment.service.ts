@@ -70,8 +70,10 @@ export async function simulatePaymentSuccess(paymentId: string) {
 
     // Create deposit record if applicable
     if (booking.depositAmount > 0) {
-      await tx.deposit.create({
-        data: {
+      await tx.deposit.upsert({
+        where: { bookingId: booking.id },
+        update: { status: "HELD", amount: booking.depositAmount },
+        create: {
           bookingId: booking.id,
           status: "HELD",
           amount: booking.depositAmount,
@@ -83,11 +85,54 @@ export async function simulatePaymentSuccess(paymentId: string) {
   });
 }
 
-export async function processPaymentForBooking(bookingId: string, userId: string) {
-  const idempotencyKey = `pay-${bookingId}-${userId}-${Date.now()}`;
+export async function simulatePaymentFailure(paymentId: string, reason?: string) {
+  return prisma.$transaction(async (tx) => {
+    const payment = await tx.payment.findUnique({ where: { id: paymentId } });
+    if (!payment) throw new Error("PAYMENT_NOT_FOUND");
+    if (payment.status !== "PENDING") throw new Error("INVALID_STATUS");
+
+    const updated = await tx.payment.update({
+      where: { id: paymentId },
+      data: { status: "FAILED", failedAt: new Date() },
+    });
+
+    await tx.paymentEvent.create({
+      data: {
+        paymentId,
+        eventType: "PAYMENT_FAILED",
+        eventKey: `${payment.idempotencyKey}-failed-${Date.now()}`,
+        payload: {
+          simulatedAt: new Date().toISOString(),
+          reason: reason || "Simulasi kegagalan pembayaran oleh pengguna",
+        },
+      },
+    });
+
+    return updated;
+  });
+}
+
+export async function processPaymentForBooking(
+  bookingId: string,
+  userId: string,
+  options?: {
+    outcome?: "SUCCESS" | "FAILED";
+    idempotencyKey?: string;
+    reason?: string;
+  }
+) {
+  const idempotencyKey = options?.idempotencyKey || `pay-${bookingId}-${userId}-${Date.now()}`;
   const payment = await createPayment(bookingId, userId, idempotencyKey);
-  const result = await simulatePaymentSuccess(payment.id);
-  return result;
+
+  // Return existing terminal result on idempotent replay
+  if (payment.status !== "PENDING") {
+    return payment;
+  }
+
+  if (options?.outcome === "FAILED") {
+    return simulatePaymentFailure(payment.id, options.reason);
+  }
+  return simulatePaymentSuccess(payment.id);
 }
 
 export async function getPaymentsByBooking(bookingId: string) {

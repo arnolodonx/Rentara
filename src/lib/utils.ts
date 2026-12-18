@@ -133,6 +133,13 @@ export const conditionLabels: Record<ProductCondition, string> = {
   FAIR: "Cukup",
 };
 
+export const productStatusLabels: Record<string, string> = {
+  DRAFT: "Draft",
+  ACTIVE: "Aktif",
+  PAUSED: "Dijeda",
+  ARCHIVED: "Diarsipkan",
+};
+
 // ─── Rental Calculation ───────────────────────────────
 
 export function calculateRentalDays(startAt: Date, endAt: Date): number {

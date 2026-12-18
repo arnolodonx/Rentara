@@ -16,6 +16,9 @@ export async function GET(request: NextRequest) {
     const limit = parseInt(params.limit || "10");
     const status = params.status as any;
 
+    // Auto-expire overdue unpaid bookings for this user
+    await bookingService.expireOverdueBookings(user!.id);
+
     const { bookings, total } = await bookingService.getUserBookings(user!.id, role, { page, limit, status });
     const pagination = getPaginationMeta(total, page, limit);
 

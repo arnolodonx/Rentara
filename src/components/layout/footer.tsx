@@ -19,8 +19,9 @@ export function Footer() {
             <h4 className="text-label text-text-primary mb-3">Navigasi</h4>
             <ul className="space-y-2">
               <li><Link href="/marketplace" className="text-caption text-text-secondary hover:text-brand-600 transition-colors">Marketplace</Link></li>
-              <li><Link href="/register" className="text-caption text-text-secondary hover:text-brand-600 transition-colors">Daftar Akun</Link></li>
-              <li><Link href="/login" className="text-caption text-text-secondary hover:text-brand-600 transition-colors">Masuk</Link></li>
+              <li><Link href="/nearby" className="text-caption text-text-secondary hover:text-brand-600 transition-colors">Sekitar Saya</Link></li>
+              <li><Link href="/dashboard" className="text-caption text-text-secondary hover:text-brand-600 transition-colors">Dashboard</Link></li>
+              <li><Link href="/my-products" className="text-caption text-text-secondary hover:text-brand-600 transition-colors">Sewakan Barang</Link></li>
             </ul>
           </div>
           <div>

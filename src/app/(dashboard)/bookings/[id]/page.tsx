@@ -5,7 +5,7 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import {
   Clock, CreditCard, Package, Truck, RotateCcw, CheckCircle, AlertTriangle, Star,
-  ArrowLeft, XCircle,
+  ArrowLeft, XCircle, Upload,
 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ import { useToast } from "@/components/ui/toast";
 import { SkeletonCard } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { StartChatButton } from "@/components/messages/start-chat-button";
+import { BookingStatusTimeline } from "@/components/bookings/status-timeline";
 import {
   formatRupiah, formatDate, formatDateTime, formatRelative,
   bookingStatusLabels, depositStatusLabels,
@@ -41,6 +42,9 @@ type BookingDetail = {
   paymentDeadline?: string;
   approvedAt?: string;
   paidAt?: string;
+  cancelledAt?: string;
+  rejectedAt?: string;
+  expiredAt?: string;
   completedAt?: string;
   createdAt: string;
   product: {
@@ -50,10 +54,21 @@ type BookingDetail = {
   };
   renter: { id: string; name: string; email: string; phone?: string; address?: string | null; avatarUrl?: string };
   owner: { id: string; name: string; email: string; phone?: string; avatarUrl?: string };
-  payments: { id: string; status: string; amount: number; purpose: string; paidAt?: string }[];
-  deposit?: { id: string; status: string; amount: number; deductedAmount: number };
-  handovers: { id: string; status: string; location?: string; notes?: string; createdAt: string }[];
-  returnInspection?: { id: string; status: string; damageFound: boolean; damageNotes?: string };
+  payments: {
+    id: string;
+    status: string;
+    amount: number;
+    purpose: string;
+    paidAt?: string;
+    failedAt?: string;
+    refundedAt?: string;
+    refundAmount?: number;
+    createdAt: string;
+    events?: { id: string; eventType: string; createdAt: string }[];
+  }[];
+  deposit?: { id: string; status: string; amount: number; deductedAmount: number; deductionReason?: string };
+  handovers: { id: string; status: string; location?: string; notes?: string; evidenceKeys?: string[]; createdAt: string }[];
+  returnInspection?: { id: string; status: string; damageFound: boolean; damageNotes?: string; evidenceKeys?: string[] };
   dispute?: { id: string; status: string; reason: string; description: string; resolutionNote?: string };
   reviews: { id: string; rating: number; comment?: string; author: { id: string; name: string } }[];
 };
@@ -68,6 +83,7 @@ export default function BookingDetailPage({ params }: { params: { id: string } }
 
   // Modal states
   const [payModal, setPayModal] = useState(false);
+  const [payOutcome, setPayOutcome] = useState<"SUCCESS" | "FAILED">("SUCCESS");
   const [handoverModal, setHandoverModal] = useState(false);
   const [returnModal, setReturnModal] = useState(false);
   const [disputeModal, setDisputeModal] = useState(false);
@@ -76,8 +92,11 @@ export default function BookingDetailPage({ params }: { params: { id: string } }
 
   const [handoverLocation, setHandoverLocation] = useState("");
   const [handoverNotes, setHandoverNotes] = useState("");
+  const [handoverEvidence, setHandoverEvidence] = useState<string[]>([]);
+  const [evidenceUploading, setEvidenceUploading] = useState(false);
   const [returnDamage, setReturnDamage] = useState(false);
   const [returnNotes, setReturnNotes] = useState("");
+  const [returnEvidence, setReturnEvidence] = useState<string[]>([]);
   const [disputeReason, setDisputeReason] = useState("");
   const [disputeDesc, setDisputeDesc] = useState("");
   const [reviewRating, setReviewRating] = useState(0);
@@ -124,28 +143,66 @@ export default function BookingDetailPage({ params }: { params: { id: string } }
   }
 
   async function handlePay() {
-    const res = await doAction(`/api/v1/bookings/${params.id}/payments`);
+    const res = await doAction(`/api/v1/bookings/${params.id}/payments`, {
+      outcome: payOutcome,
+    });
     if (res) {
-      toast({ type: "success", title: "Pembayaran berhasil! Booking dikonfirmasi." });
+      if (payOutcome === "FAILED") {
+        toast({ type: "error", title: "Simulasi pembayaran gagal dicatat. Booking tetap menunggu pembayaran." });
+      } else {
+        toast({ type: "success", title: "Simulasi pembayaran berhasil! Booking dikonfirmasi." });
+      }
       setPayModal(false);
       fetchBooking();
     }
   }
 
+  async function uploadEvidence(file: File, target: "HANDOVER" | "RETURN") {
+    setEvidenceUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("target", target);
+      const res = await fetch(`/api/v1/bookings/${params.id}/evidence`, {
+        method: "POST",
+        body: formData,
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error?.message || "Gagal mengunggah bukti foto.");
+      return json.data.url as string;
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Gagal mengunggah bukti foto.";
+      toast({ type: "error", title: msg });
+      return null;
+    } finally {
+      setEvidenceUploading(false);
+    }
+  }
+
   async function handleHandover() {
-    const res = await doAction(`/api/v1/bookings/${params.id}/handover`, { location: handoverLocation, notes: handoverNotes });
+    const res = await doAction(`/api/v1/bookings/${params.id}/handover`, {
+      location: handoverLocation,
+      notes: handoverNotes,
+      evidenceKeys: handoverEvidence,
+    });
     if (res) {
       toast({ type: "success", title: "Serah terima dikonfirmasi." });
       setHandoverModal(false);
+      setHandoverEvidence([]);
       fetchBooking();
     }
   }
 
   async function handleReturn() {
-    const res = await doAction(`/api/v1/bookings/${params.id}/return`, { damageFound: returnDamage, damageNotes: returnNotes });
+    const res = await doAction(`/api/v1/bookings/${params.id}/return`, {
+      damageFound: returnDamage,
+      damageNotes: returnNotes,
+      evidenceKeys: returnEvidence,
+    });
     if (res) {
       toast({ type: "success", title: "Pengembalian berhasil dicatat." });
       setReturnModal(false);
+      setReturnEvidence([]);
       fetchBooking();
     }
   }
@@ -228,6 +285,18 @@ export default function BookingDetailPage({ params }: { params: { id: string } }
         </div>
       </div>
 
+      {/* Booking Timeline */}
+      <BookingStatusTimeline
+        status={booking.status}
+        createdAt={booking.createdAt}
+        approvedAt={booking.approvedAt}
+        paidAt={booking.paidAt}
+        cancelledAt={booking.cancelledAt}
+        rejectedAt={booking.rejectedAt}
+        expiredAt={booking.expiredAt}
+        completedAt={booking.completedAt}
+      />
+
       {/* Product info */}
       <div className="card p-4">
         <div className="flex gap-4">
@@ -272,11 +341,69 @@ export default function BookingDetailPage({ params }: { params: { id: string } }
           </div>
         </div>
         {booking.deposit && (
-          <div className="mt-2 p-2 bg-surface-secondary rounded-lg text-xs text-text-secondary">
-            Status deposit: <span className="font-medium">{depositStatusLabels[booking.deposit.status as keyof typeof depositStatusLabels] || booking.deposit.status}</span>
+          <div className="mt-2 p-2.5 bg-surface-secondary rounded-lg text-xs text-text-secondary space-y-1">
+            <div>
+              Status deposit:{" "}
+              <span className="font-medium">
+                {depositStatusLabels[booking.deposit.status as keyof typeof depositStatusLabels] || booking.deposit.status}
+              </span>
+              {booking.deposit.deductedAmount > 0 && (
+                <span className="ml-2 text-status-danger-text font-medium">
+                  (Dipotong {formatRupiah(booking.deposit.deductedAmount)})
+                </span>
+              )}
+            </div>
+            {booking.deposit.deductionReason && (
+              <p className="text-text-tertiary">Catatan: {booking.deposit.deductionReason}</p>
+            )}
           </div>
         )}
       </div>
+
+      {/* Simulated Payment History */}
+      {booking.payments && booking.payments.length > 0 && (
+        <div className="card p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-semibold text-text-primary flex items-center gap-2">
+              <CreditCard className="h-4 w-4 text-text-tertiary" />
+              Riwayat Simulasi Pembayaran
+            </h2>
+            <span className="text-xs text-text-tertiary">Catatan simulasi</span>
+          </div>
+          <div className="space-y-2.5">
+            {booking.payments.map((p) => (
+              <div key={p.id} className="p-3 rounded-lg border border-border-primary bg-surface-secondary/40 space-y-2">
+                <div className="flex items-center justify-between gap-2 text-sm">
+                  <span className="font-medium text-text-primary">{formatRupiah(p.amount)}</span>
+                  <StatusBadge type="payment" status={p.status} />
+                </div>
+                <div className="text-xs text-text-tertiary flex flex-wrap gap-x-4 gap-y-1">
+                  <span>Dibuat: {formatDateTime(p.createdAt)}</span>
+                  {p.paidAt && <span>Lunas: {formatDateTime(p.paidAt)}</span>}
+                  {p.failedAt && <span>Gagal: {formatDateTime(p.failedAt)}</span>}
+                  {p.refundedAt && (
+                    <span>
+                      Refund: {formatRupiah(p.refundAmount ?? p.amount)} ({formatDateTime(p.refundedAt)})
+                    </span>
+                  )}
+                </div>
+                {p.events && p.events.length > 0 && (
+                  <div className="pt-1.5 border-t border-border-primary flex flex-wrap gap-1.5">
+                    {p.events.map((ev) => (
+                      <span
+                        key={ev.id}
+                        className="inline-flex items-center px-2 py-0.5 rounded bg-surface-tertiary text-[11px] font-mono text-text-secondary"
+                      >
+                        {ev.eventType}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Parties */}
       <div className="card p-4 space-y-3">
@@ -350,6 +477,15 @@ export default function BookingDetailPage({ params }: { params: { id: string } }
               <p className="text-text-secondary">Status: <span className="font-medium">{h.status}</span></p>
               {h.location && <p className="text-text-secondary">Lokasi: {h.location}</p>}
               {h.notes && <p className="text-text-secondary">Catatan: {h.notes}</p>}
+              {h.evidenceKeys && h.evidenceKeys.length > 0 && (
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {h.evidenceKeys.map((url, idx) => (
+                    <a key={`${h.id}-${idx}`} href={url} target="_blank" rel="noopener noreferrer">
+                      <img src={url} alt={`Bukti serah terima ${idx + 1}`} className="w-16 h-16 object-cover rounded-lg border border-border-primary hover:opacity-90" />
+                    </a>
+                  ))}
+                </div>
+              )}
               <p className="text-text-tertiary text-xs">{formatDateTime(h.createdAt)}</p>
             </div>
           ))}
@@ -366,6 +502,15 @@ export default function BookingDetailPage({ params }: { params: { id: string } }
             </span>
           </p>
           {booking.returnInspection.damageNotes && <p className="text-sm text-text-secondary">{booking.returnInspection.damageNotes}</p>}
+          {booking.returnInspection.evidenceKeys && booking.returnInspection.evidenceKeys.length > 0 && (
+            <div className="flex flex-wrap gap-2 pt-1">
+              {booking.returnInspection.evidenceKeys.map((url, idx) => (
+                <a key={`ret-${idx}`} href={url} target="_blank" rel="noopener noreferrer">
+                  <img src={url} alt={`Bukti pengembalian ${idx + 1}`} className="w-16 h-16 object-cover rounded-lg border border-border-primary hover:opacity-90" />
+                </a>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -475,10 +620,25 @@ export default function BookingDetailPage({ params }: { params: { id: string } }
             <div className="flex justify-between text-sm"><span className="text-text-secondary">Biaya layanan</span><span>{formatRupiah(booking.serviceFee)}</span></div>
             <div className="flex justify-between font-bold pt-2 border-t border-border-primary"><span>Total</span><span>{formatRupiah(booking.grandTotal)}</span></div>
           </div>
-          <p className="text-xs text-text-tertiary">Ini adalah simulasi pembayaran. Tidak ada uang nyata yang ditransfer.</p>
+          <Select
+            label="Skenario Simulasi Pembayaran"
+            value={payOutcome}
+            onChange={(e) => setPayOutcome(e.target.value as "SUCCESS" | "FAILED")}
+            options={[
+              { value: "SUCCESS", label: "Simulasi Berhasil (Pembayaran Lunas)" },
+              { value: "FAILED", label: "Simulasi Gagal (Coba Ulang Pembayaran)" },
+            ]}
+          />
+          <p className="text-xs text-text-tertiary">Ini adalah simulasi pembayaran. Tidak ada uang nyata yang ditransfer atau ditahan.</p>
           <div className="flex gap-2 justify-end">
             <Button variant="ghost" onClick={() => setPayModal(false)}>Batal</Button>
-            <Button onClick={handlePay} loading={actionLoading}>Konfirmasi Bayar</Button>
+            <Button
+              variant={payOutcome === "FAILED" ? "danger" : "primary"}
+              onClick={handlePay}
+              loading={actionLoading}
+            >
+              {payOutcome === "FAILED" ? "Simulasikan Gagal" : "Konfirmasi Bayar"}
+            </Button>
           </div>
         </div>
       </Modal>
@@ -491,6 +651,33 @@ export default function BookingDetailPage({ params }: { params: { id: string } }
             <input className="input-field mt-1" value={handoverLocation} onChange={(e) => setHandoverLocation(e.target.value)} placeholder="Contoh: Gedung A Lantai 2" />
           </div>
           <Textarea label="Catatan (opsional)" value={handoverNotes} onChange={(e) => setHandoverNotes(e.target.value)} rows={2} />
+          <div className="space-y-2">
+            <label className="label">Bukti Foto Serah Terima (opsional, maks 5MB)</label>
+            <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-border-primary bg-surface-secondary hover:bg-surface-tertiary text-xs font-medium cursor-pointer">
+              <Upload className="h-3.5 w-3.5" />
+              {evidenceUploading ? "Mengunggah..." : "Pilih Foto Bukti"}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                disabled={evidenceUploading}
+                onChange={async (e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = "";
+                  if (!f) return;
+                  const url = await uploadEvidence(f, "HANDOVER");
+                  if (url) setHandoverEvidence((prev) => [...prev, url]);
+                }}
+              />
+            </label>
+            {handoverEvidence.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {handoverEvidence.map((url) => (
+                  <img key={url} src={url} alt="Bukti serah terima" className="w-14 h-14 object-cover rounded-lg border border-border-primary" />
+                ))}
+              </div>
+            )}
+          </div>
           <div className="flex gap-2 justify-end">
             <Button variant="ghost" onClick={() => setHandoverModal(false)}>Batal</Button>
             <Button onClick={handleHandover} loading={actionLoading}>Konfirmasi</Button>
@@ -518,6 +705,33 @@ export default function BookingDetailPage({ params }: { params: { id: string } }
             </div>
           )}
           {!isOwner && <p className="text-sm text-text-secondary">Konfirmasi bahwa Anda telah mengembalikan barang kepada pemilik.</p>}
+          <div className="space-y-2">
+            <label className="label">Bukti Foto Kondisi Pengembalian (opsional, maks 5MB)</label>
+            <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-border-primary bg-surface-secondary hover:bg-surface-tertiary text-xs font-medium cursor-pointer">
+              <Upload className="h-3.5 w-3.5" />
+              {evidenceUploading ? "Mengunggah..." : "Pilih Foto Pengembalian"}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                disabled={evidenceUploading}
+                onChange={async (e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = "";
+                  if (!f) return;
+                  const url = await uploadEvidence(f, "RETURN");
+                  if (url) setReturnEvidence((prev) => [...prev, url]);
+                }}
+              />
+            </label>
+            {returnEvidence.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {returnEvidence.map((url) => (
+                  <img key={url} src={url} alt="Bukti pengembalian" className="w-14 h-14 object-cover rounded-lg border border-border-primary" />
+                ))}
+              </div>
+            )}
+          </div>
           <div className="flex gap-2 justify-end">
             <Button variant="ghost" onClick={() => setReturnModal(false)}>Batal</Button>
             <Button onClick={handleReturn} loading={actionLoading}>Konfirmasi</Button>

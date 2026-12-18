@@ -135,6 +135,17 @@ export const updateProductSchema = createProductSchema.partial().extend({
   status: z.enum(["ACTIVE", "PAUSED", "ARCHIVED"]).optional(),
 });
 
+export const availabilityBlockSchema = z
+  .object({
+    startAt: z.string().datetime("Format tanggal mulai tidak valid"),
+    endAt: z.string().datetime("Format tanggal selesai tidak valid"),
+    reason: z.string().trim().max(200, "Alasan maksimal 200 karakter").optional(),
+  })
+  .refine((data) => new Date(data.endAt) > new Date(data.startAt), {
+    message: "Tanggal selesai harus setelah tanggal mulai",
+    path: ["endAt"],
+  });
+
 // ─── Booking Schemas ──────────────────────────────────
 
 export const createBookingSchema = z
@@ -170,11 +181,22 @@ export const createPaymentSchema = z.object({
     .max(255, "Idempotency key terlalu panjang"),
 });
 
+export const simulatePaymentSchema = z.object({
+  outcome: z.enum(["SUCCESS", "FAILED"]).default("SUCCESS"),
+  idempotencyKey: z
+    .string()
+    .min(1, "Idempotency key wajib")
+    .max(255, "Idempotency key terlalu panjang")
+    .optional(),
+  reason: z.string().max(500, "Alasan maksimal 500 karakter").optional(),
+});
+
 // ─── Handover Schemas ─────────────────────────────────
 
 export const handoverSchema = z.object({
   location: z.string().max(200).optional(),
   notes: z.string().max(1000).optional(),
+  evidenceKeys: z.array(z.string().max(500)).max(5).optional(),
 });
 
 // ─── Return Schemas ───────────────────────────────────
@@ -182,6 +204,7 @@ export const handoverSchema = z.object({
 export const returnInspectionSchema = z.object({
   damageFound: z.boolean(),
   damageNotes: z.string().max(2000).optional(),
+  evidenceKeys: z.array(z.string().max(500)).max(5).optional(),
 });
 
 // ─── Dispute Schemas ──────────────────────────────────
@@ -267,6 +290,22 @@ export const moderationActionSchema = z.object({
   status: z.enum(["ACTIVE", "PAUSED", "ARCHIVED"]),
   moderationNote: z.string().max(1000).optional(),
 });
+
+export const depositSettlementSchema = z
+  .object({
+    action: z.enum(["RELEASE", "DEDUCT"]),
+    deductedAmount: z.coerce.number().int().min(0).optional(),
+    reason: z.string().trim().max(1000).optional(),
+  })
+  .refine(
+    (data) =>
+      data.action === "RELEASE" ||
+      ((data.deductedAmount ?? 0) > 0 && Boolean(data.reason && data.reason.length >= 5)),
+    {
+      message: "Pemotongan deposit memerlukan nominal > 0 dan alasan minimal 5 karakter",
+      path: ["deductedAmount"],
+    }
+  );
 
 // ─── Messaging Schemas ────────────────────────────────
 

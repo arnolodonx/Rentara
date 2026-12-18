@@ -284,3 +284,51 @@ export async function changeProductStatus(productId: string, ownerId: string, st
     data: { status },
   });
 }
+
+export async function listAvailabilityBlocks(productId: string) {
+  return prisma.availabilityBlock.findMany({
+    where: { productId },
+    orderBy: { startAt: "asc" },
+  });
+}
+
+export async function createAvailabilityBlock(
+  productId: string,
+  ownerId: string,
+  data: { startAt: string; endAt: string; reason?: string }
+) {
+  const product = await prisma.product.findUnique({ where: { id: productId } });
+  if (!product) throw new Error("PRODUCT_NOT_FOUND");
+  if (product.ownerId !== ownerId) throw new Error("FORBIDDEN");
+
+  const startAt = new Date(data.startAt);
+  const endAt = new Date(data.endAt);
+  if (endAt <= startAt) throw new Error("INVALID_DATE_RANGE");
+
+  return prisma.availabilityBlock.create({
+    data: {
+      productId,
+      startAt,
+      endAt,
+      reason: data.reason || null,
+    },
+  });
+}
+
+export async function deleteAvailabilityBlock(
+  productId: string,
+  blockId: string,
+  ownerId: string
+) {
+  const product = await prisma.product.findUnique({ where: { id: productId } });
+  if (!product) throw new Error("PRODUCT_NOT_FOUND");
+  if (product.ownerId !== ownerId) throw new Error("FORBIDDEN");
+
+  const block = await prisma.availabilityBlock.findFirst({
+    where: { id: blockId, productId },
+  });
+  if (!block) throw new Error("BLOCK_NOT_FOUND");
+
+  await prisma.availabilityBlock.delete({ where: { id: blockId } });
+  return { deleted: true };
+}

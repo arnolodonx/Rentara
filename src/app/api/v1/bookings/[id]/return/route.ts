@@ -1,18 +1,25 @@
 import { errorResponse, successResponse, requireAuth, forbiddenError, businessRuleError, notFoundError, validationError } from "@/lib/api-utils";
 import { returnInspectionSchema } from "@/lib/validations";
 import { prisma } from "@/lib/prisma";
+import * as notificationService from "@/services/notification.service";
 
 export async function POST(request: Request, { params }: { params: { id: string } }) {
   try {
     const { user, error } = await requireAuth();
     if (error) return error;
 
-    const booking = await prisma.booking.findUnique({ where: { id: params.id } });
+    const booking = await prisma.booking.findUnique({
+      where: { id: params.id },
+      include: { product: { select: { title: true } } },
+    });
     if (!booking) return notFoundError("Booking tidak ditemukan.");
 
     const isOwner = booking.ownerId === user!.id;
     const isRenter = booking.renterId === user!.id;
     if (!isOwner && !isRenter) return forbiddenError();
+
+    const filterEvidence = (keys?: string[]) =>
+      (keys || []).filter((k) => k.startsWith("/") && k.includes(`/bookings/${params.id}/`));
 
     // Renter initiates return when ON_RENTAL
     if (isRenter && !isOwner) {
@@ -20,14 +27,23 @@ export async function POST(request: Request, { params }: { params: { id: string 
         return businessRuleError("INVALID_STATUS", "Status booking tidak sesuai untuk pengembalian.");
       }
 
+      const rawBody = await request.json().catch(() => ({}));
+      const renterEvidence = Array.isArray(rawBody?.evidenceKeys)
+        ? filterEvidence(rawBody.evidenceKeys.filter((x: unknown): x is string => typeof x === "string"))
+        : [];
+
       const [updatedInspection] = await prisma.$transaction([
         prisma.returnInspection.upsert({
           where: { bookingId: params.id },
-          update: { status: "PENDING" },
+          update: {
+            status: "PENDING",
+            ...(renterEvidence.length > 0 ? { evidenceKeys: { push: renterEvidence } } : {}),
+          },
           create: {
             bookingId: params.id,
             status: "PENDING",
             damageFound: false,
+            evidenceKeys: renterEvidence,
           },
         }),
         prisma.booking.update({
@@ -35,6 +51,16 @@ export async function POST(request: Request, { params }: { params: { id: string 
           data: { status: "RETURN_PENDING" },
         }),
       ]);
+
+      try {
+        await notificationService.createNotification(
+          booking.ownerId,
+          "RETURN_REMINDER",
+          "Barang Siap Diinspeksi (Pengembalian)",
+          `Penyewa telah menandai pengembalian "${booking.product.title}". Silakan lakukan inspeksi pengembalian.`,
+          `/bookings/${booking.id}`
+        );
+      } catch {}
 
       return successResponse(updatedInspection);
     }
@@ -48,12 +74,22 @@ export async function POST(request: Request, { params }: { params: { id: string 
     const parsed = returnInspectionSchema.safeParse(body);
     if (!parsed.success) return validationError(parsed.error);
 
+    const ownerEvidence = filterEvidence(parsed.data.evidenceKeys);
+    const existingInspection = await prisma.returnInspection.findUnique({
+      where: { bookingId: params.id },
+      select: { evidenceKeys: true },
+    });
+    const mergedEvidence = Array.from(
+      new Set([...(existingInspection?.evidenceKeys || []), ...ownerEvidence])
+    );
+
     const inspection = await prisma.returnInspection.upsert({
       where: { bookingId: params.id },
       update: {
         status: parsed.data.damageFound ? "INSPECTED" : "COMPLETED",
         damageFound: parsed.data.damageFound,
         damageNotes: parsed.data.damageNotes,
+        evidenceKeys: mergedEvidence,
         inspectedAt: new Date(),
       },
       create: {
@@ -61,6 +97,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
         status: parsed.data.damageFound ? "INSPECTED" : "COMPLETED",
         damageFound: parsed.data.damageFound,
         damageNotes: parsed.data.damageNotes,
+        evidenceKeys: mergedEvidence,
         inspectedAt: new Date(),
       },
     });
@@ -76,11 +113,29 @@ export async function POST(request: Request, { params }: { params: { id: string 
         where: { bookingId: params.id, status: "HELD" },
         data: { status: "RELEASED", releasedAt: new Date() },
       });
+      try {
+        await notificationService.createNotification(
+          booking.renterId,
+          "RETURN_COMPLETED",
+          "Pengembalian Selesai & Deposit Dilepas",
+          `Inspeksi pengembalian "${booking.product.title}" selesai tanpa kerusakan. Transaksi dinyatakan selesai.`,
+          `/bookings/${booking.id}`
+        );
+      } catch {}
     } else {
       await prisma.booking.update({
         where: { id: params.id },
         data: { status: "RETURN_PENDING" },
       });
+      try {
+        await notificationService.createNotification(
+          booking.renterId,
+          "RETURN_REMINDER",
+          "Catatan Kerusakan Saat Pengembalian",
+          `Pemilik melaporkan catatan kondisi pada pengembalian "${booking.product.title}". Periksa detail booking atau ajukan sengketa jika diperlukan.`,
+          `/bookings/${booking.id}`
+        );
+      } catch {}
     }
 
     return successResponse(inspection);

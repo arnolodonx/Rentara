@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import {
-  LayoutDashboard, Package, CalendarCheck, ShoppingBag, Wallet,
+  LayoutDashboard, Package, CalendarCheck, ShoppingBag, Wallet, CreditCard,
   MessageSquare, Compass, Bell, User, Shield, Users, FileCheck, AlertTriangle,
   ClipboardList, Menu, X,
 } from "lucide-react";
@@ -28,7 +28,9 @@ const adminLinks = [
   { href: "/admin", label: "Overview", icon: Shield },
   { href: "/admin/users", label: "Pengguna", icon: Users },
   { href: "/admin/verifications", label: "Verifikasi", icon: FileCheck },
+  { href: "/admin/products", label: "Moderasi Produk", icon: Package },
   { href: "/admin/disputes", label: "Sengketa", icon: AlertTriangle },
+  { href: "/admin/payments", label: "Simulasi Pembayaran", icon: CreditCard },
   { href: "/admin/audit-logs", label: "Audit Log", icon: ClipboardList },
 ];
 

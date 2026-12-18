@@ -71,7 +71,11 @@ export default function LoginPage() {
           name="email"
           placeholder="nama@email.com"
           value={form.email}
-          onChange={(e) => setForm({ ...form, email: e.target.value })}
+          onChange={(e) => {
+            setForm({ ...form, email: e.target.value });
+            if (errors.email) setErrors((prev) => ({ ...prev, email: "" }));
+            if (authError) setAuthError("");
+          }}
           error={errors.email}
           autoComplete="email"
           required
@@ -87,7 +91,13 @@ export default function LoginPage() {
               name="password"
               placeholder="Masukkan password"
               value={form.password}
-              onChange={(e) => setForm({ ...form, password: e.target.value })}
+              onChange={(e) => {
+                setForm({ ...form, password: e.target.value });
+                if (errors.password) setErrors((prev) => ({ ...prev, password: "" }));
+                if (authError) setAuthError("");
+              }}
+              aria-invalid={Boolean(errors.password)}
+              aria-describedby={errors.password ? "password-error" : undefined}
               className={`input-field pr-10 ${errors.password ? "input-error" : ""}`}
               autoComplete="current-password"
               required
@@ -102,7 +112,7 @@ export default function LoginPage() {
             </button>
           </div>
           {errors.password && (
-            <p className="error-text" role="alert">{errors.password}</p>
+            <p id="password-error" className="error-text" role="alert">{errors.password}</p>
           )}
         </div>
         <Button type="submit" loading={loading} className="w-full">

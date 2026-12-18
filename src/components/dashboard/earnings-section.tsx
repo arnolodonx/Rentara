@@ -11,8 +11,10 @@ import {
   ChevronRight,
   Receipt,
   ExternalLink,
+  Download,
 } from "lucide-react";
 import { formatDateShort, formatRupiah } from "@/lib/utils";
+import { buildCsvContent, downloadCsvFile } from "@/lib/csv";
 import { StatusBadge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SkeletonTable } from "@/components/ui/skeleton";
@@ -193,9 +195,34 @@ export function EarningsSection({ pageTitle = false }: { pageTitle?: boolean } =
             </p>
           </div>
           {pagination && pagination.total > 0 && (
-            <span className="badge bg-brand-50 text-brand-700 shrink-0">
-              {pagination.total} transaksi
-            </span>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="badge bg-brand-50 text-brand-700">
+                {pagination.total} transaksi
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  const csv = buildCsvContent(
+                    ["ID Booking", "Barang", "Penyewa", "Tanggal Transaksi", "Durasi (Hari)", "Pendapatan (Rp)", "Total Dibayar (Rp)", "Status"],
+                    history.map((item) => [
+                      item.id,
+                      item.productTitle,
+                      item.renterName,
+                      formatDateShort(item.transactionDate),
+                      item.rentalDays,
+                      item.earningsAmount,
+                      item.grandTotal,
+                      item.bookingStatus,
+                    ])
+                  );
+                  downloadCsvFile(`pendapatan-rentara-hal-${page}.csv`, csv);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-xs font-medium text-text-secondary hover:text-text-primary hover:bg-surface-secondary transition-colors"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Ekspor CSV
+              </button>
+            </div>
           )}
         </div>
 

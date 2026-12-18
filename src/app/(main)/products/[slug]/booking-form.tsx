@@ -97,19 +97,27 @@ export function BookingForm({ productId, pricePerDay, depositAmount, ownerId }: 
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="label">Mulai Sewa</label>
+          <label htmlFor="booking-start-date" className="label">Mulai Sewa</label>
           <input
+            id="booking-start-date"
             type="date"
             value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
+            onChange={(e) => {
+              const nextStart = e.target.value;
+              setStartDate(nextStart);
+              if (endDate && nextStart && endDate <= nextStart) {
+                setEndDate("");
+              }
+            }}
             min={today}
             className="input-field"
             required
           />
         </div>
         <div>
-          <label className="label">Selesai Sewa</label>
+          <label htmlFor="booking-end-date" className="label">Selesai Sewa</label>
           <input
+            id="booking-end-date"
             type="date"
             value={endDate}
             onChange={(e) => setEndDate(e.target.value)}
@@ -119,6 +127,10 @@ export function BookingForm({ productId, pricePerDay, depositAmount, ownerId }: 
           />
         </div>
       </div>
+
+      <p className="text-xs text-text-tertiary">
+        Rentang tanggal bersifat setengah terbuka [Mulai, Selesai) — pengembalian dilakukan pada tanggal selesai.
+      </p>
 
       {days > 0 && (
         <div className="bg-surface-secondary rounded-lg p-3 space-y-1.5 text-sm">
