@@ -64,16 +64,15 @@ export async function POST(request: Request, { params }: { params: { id: string 
     try {
       const targetUserId = isOwner ? booking.renterId : booking.ownerId;
       const actorRoleLabel = isOwner ? "Pemilik" : "Penyewa";
-      await notificationService.createNotification({
-        userId: targetUserId,
-        type: "HANDOVER_CONFIRMED",
-        title: nextStatus === "ON_RENTAL" ? "Serah Terima Selesai — Masa Sewa Dimulai" : "Konfirmasi Serah Terima Barang",
-        message:
-          nextStatus === "ON_RENTAL"
-            ? `Kedua pihak telah mengonfirmasi serah terima "${booking.product.title}". Masa sewa sekarang aktif.`
-            : `${actorRoleLabel} telah mengonfirmasi serah terima "${booking.product.title}". Silakan konfirmasi dari sisi Anda.`,
-        link: `/bookings/${booking.id}`,
-      });
+      await notificationService.createNotification(
+        targetUserId,
+        "HANDOVER_CONFIRMED",
+        nextStatus === "ON_RENTAL" ? "Serah Terima Selesai — Masa Sewa Dimulai" : "Konfirmasi Serah Terima Barang",
+        nextStatus === "ON_RENTAL"
+          ? `Kedua pihak telah mengonfirmasi serah terima "${booking.product.title}". Masa sewa sekarang aktif.`
+          : `${actorRoleLabel} telah mengonfirmasi serah terima "${booking.product.title}". Silakan konfirmasi dari sisi Anda.`,
+        `/bookings/${booking.id}`
+      );
     } catch {}
 
     return successResponse(handover);
