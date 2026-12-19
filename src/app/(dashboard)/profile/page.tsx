@@ -9,8 +9,10 @@ import { ConfirmDialog } from "@/components/ui/modal";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { VerificationSection } from "@/components/profile/verification-section";
 import { useToast } from "@/components/ui/toast";
+import { LocationPickerModal } from "@/components/profile/location-picker-modal";
+import { resolveFallbackLocationLabel } from "@/lib/location-label";
 import Link from "next/link";
-import { Shield, Mail, MapPin, LocateFixed, Compass, Camera, Upload, Trash2, Check, X, GraduationCap } from "lucide-react";
+import { Shield, Mail, MapPin, LocateFixed, Compass, Camera, Upload, Trash2, Check, X, GraduationCap, Map as MapIcon, Pencil, AlertCircle } from "lucide-react";
 
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024; // 2 MB
 const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -31,6 +33,12 @@ export default function ProfilePage() {
   const [avatarSaving, setAvatarSaving] = useState(false);
   const [avatarDeleting, setAvatarDeleting] = useState(false);
   const [locating, setLocating] = useState(false);
+  const [locationSaving, setLocationSaving] = useState(false);
+  const [locationResolving, setLocationResolving] = useState(false);
+  const [locationLabel, setLocationLabel] = useState<string | null>(null);
+  const [locationError, setLocationError] = useState<string | null>(null);
+  const [mapPickerOpen, setMapPickerOpen] = useState(false);
+  const [changingLocation, setChangingLocation] = useState(false);
   const [profile, setProfile] = useState<any>(null);
   const [universities, setUniversities] = useState<{ id: string; name: string }[]>([]);
   const [uniDropdownOpen, setUniDropdownOpen] = useState(false);
@@ -42,8 +50,6 @@ export default function ProfilePage() {
     address: "",
     universityName: "",
     studentId: "",
-    latitude: "",
-    longitude: "",
     bio: "",
   });
 
@@ -78,10 +84,11 @@ export default function ProfilePage() {
           address: data.data.address || "",
           universityName: data.data.university?.name || data.data.universityName || "",
           studentId: data.data.studentId || "",
-          latitude: data.data.latitude != null ? String(data.data.latitude) : "",
-          longitude: data.data.longitude != null ? String(data.data.longitude) : "",
           bio: data.data.bio || "",
         });
+        if (data.data.latitude != null && data.data.longitude != null) {
+          resolveLocationName(Number(data.data.latitude), Number(data.data.longitude));
+        }
       }
     }
     load();
@@ -217,38 +224,126 @@ export default function ProfilePage() {
     }
   }
 
-  function handleDetectLocation() {
-    if (!navigator.geolocation) {
+  async function resolveLocationName(lat: number, lng: number) {
+    const fallback = resolveFallbackLocationLabel(lat, lng);
+    setLocationLabel(fallback);
+    setLocationResolving(true);
+    try {
+      const res = await fetch(
+        `/api/v1/geo/reverse?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`
+      );
+      if (res.ok) {
+        const json = await res.json();
+        if (json?.data?.label) {
+          setLocationLabel(json.data.label);
+        }
+      }
+    } catch {
+      // Keep friendly fallback label
+    } finally {
+      setLocationResolving(false);
+    }
+  }
+
+  async function persistUserLocation(
+    coords: { lat: number; lng: number } | null,
+    preferredLabel?: string
+  ) {
+    setLocationSaving(true);
+    setLocationError(null);
+    try {
+      const res = await fetch("/api/v1/me", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          latitude: coords ? coords.lat : null,
+          longitude: coords ? coords.lng : null,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast({
+          type: "error",
+          title: coords ? "Gagal menyimpan lokasi" : "Gagal menghapus lokasi",
+          description: data.error?.message || "Silakan coba beberapa saat lagi.",
+        });
+        return;
+      }
+
+      setProfile((prev: any) => ({
+        ...prev,
+        ...data.data,
+        latitude: coords ? coords.lat : null,
+        longitude: coords ? coords.lng : null,
+      }));
+      setChangingLocation(false);
+      setMapPickerOpen(false);
+
+      if (coords) {
+        if (preferredLabel) {
+          setLocationLabel(preferredLabel);
+        } else {
+          resolveLocationName(coords.lat, coords.lng);
+        }
+        toast({
+          type: "success",
+          title: "Lokasi berhasil disimpan",
+          description: preferredLabel || "Lokasi Anda siap ditemukan oleh pengguna sekitar.",
+        });
+      } else {
+        setLocationLabel(null);
+        toast({
+          type: "success",
+          title: "Lokasi berhasil dihapus",
+          description: "Lokasi tidak lagi ditampilkan untuk pencarian sekitar.",
+        });
+      }
+      await update();
+    } catch {
       toast({
         type: "error",
-        title: "Browser tidak mendukung GPS",
-        description: "Silakan masukkan latitude dan longitude secara manual.",
+        title: "Terjadi kesalahan",
+        description: "Tidak dapat memperbarui lokasi saat ini.",
+      });
+    } finally {
+      setLocationSaving(false);
+    }
+  }
+
+  function handleUseMyLocation() {
+    setLocationError(null);
+    if (!navigator.geolocation) {
+      const msg =
+        "Browser atau perangkat ini tidak mendukung deteksi lokasi otomatis. Silakan pilih lokasi Anda melalui peta.";
+      setLocationError(msg);
+      toast({
+        type: "error",
+        title: "Deteksi lokasi tidak tersedia",
+        description: msg,
       });
       return;
     }
 
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setForm((prev) => ({
-          ...prev,
-          latitude: pos.coords.latitude.toFixed(6),
-          longitude: pos.coords.longitude.toFixed(6),
-        }));
+      async (pos) => {
         setLocating(false);
-        toast({
-          type: "success",
-          title: "Koordinat GPS terdeteksi",
-          description: "Klik Simpan Perubahan untuk menyimpan titik koordinat.",
-        });
+        const lat = Number(pos.coords.latitude.toFixed(6));
+        const lng = Number(pos.coords.longitude.toFixed(6));
+        await persistUserLocation({ lat, lng });
       },
       (err) => {
         setLocating(false);
         const msg =
           err.code === 1
-            ? "Izin lokasi ditolak oleh browser. Aktifkan izin lokasi atau isi koordinat manual."
-            : "Tidak dapat mengambil lokasi saat ini. Coba lagi atau isi secara manual.";
-        toast({ type: "error", title: "Gagal mendeteksi lokasi", description: msg });
+            ? "Izin lokasi GPS belum diaktifkan pada browser Anda. Aktifkan izin lokasi di pengaturan browser, atau pilih lokasi secara manual melalui peta."
+            : "Lokasi Anda belum berhasil dideteksi saat ini. Anda dapat mencoba lagi atau menentukan lokasi secara manual melalui peta.";
+        setLocationError(msg);
+        toast({
+          type: "error",
+          title: "Izin lokasi diperlukan",
+          description: "Anda tetap dapat memilih lokasi melalui peta.",
+        });
       },
       { enableHighAccuracy: true, timeout: 10000 }
     );
@@ -256,39 +351,6 @@ export default function ProfilePage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-
-    const latTrim = form.latitude.trim();
-    const lngTrim = form.longitude.trim();
-    if ((latTrim && !lngTrim) || (!latTrim && lngTrim)) {
-      toast({
-        type: "error",
-        title: "Koordinat belum lengkap",
-        description: "Isi keduanya (Latitude & Longitude) atau kosongkan keduanya.",
-      });
-      return;
-    }
-
-    let latitude: number | null = null;
-    let longitude: number | null = null;
-    if (latTrim && lngTrim) {
-      latitude = Number(latTrim);
-      longitude = Number(lngTrim);
-      if (
-        Number.isNaN(latitude) ||
-        Number.isNaN(longitude) ||
-        latitude < -90 ||
-        latitude > 90 ||
-        longitude < -180 ||
-        longitude > 180
-      ) {
-        toast({
-          type: "error",
-          title: "Koordinat tidak valid",
-          description: "Latitude harus -90..90 dan Longitude harus -180..180.",
-        });
-        return;
-      }
-    }
 
     setLoading(true);
     try {
@@ -303,8 +365,6 @@ export default function ProfilePage() {
           universityName: form.universityName,
           studentId: form.studentId || undefined,
           bio: form.bio,
-          latitude,
-          longitude,
         }),
       });
       const data = await res.json();
@@ -399,7 +459,11 @@ export default function ProfilePage() {
                 <div className="flex flex-wrap items-center gap-2 text-caption text-brand-700 mt-1">
                   <span className="inline-flex items-center gap-1">
                     <Compass className="h-3.5 w-3.5 shrink-0" />
-                    {Number(profile.latitude).toFixed(4)}, {Number(profile.longitude).toFixed(4)}
+                    {locationLabel ||
+                      resolveFallbackLocationLabel(
+                        Number(profile.latitude),
+                        Number(profile.longitude)
+                      )}
                   </span>
                   <Link href="/nearby" className="text-xs font-medium underline hover:text-brand-800">
                     Lihat pengguna sekitar
@@ -645,60 +709,170 @@ export default function ProfilePage() {
           placeholder="Contoh: Jl. Margonda Raya No. 10, Depok / Kos Melati"
         />
 
-        {/* Coordinate Picker */}
+        {/* Lokasi Saya */}
         <div className="rounded-lg border border-border bg-surface-secondary/70 p-4 space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+            <div className="space-y-0.5">
               <p className="text-label text-text-primary flex items-center gap-1.5">
-                <Compass className="h-4 w-4 text-brand-600" />
-                Titik Koordinat Lokasi
+                <MapPin className="h-4 w-4 text-brand-600" />
+                Lokasi Saya
               </p>
               <p className="text-caption text-text-secondary">
-                Digunakan untuk menemukan dan dijangkau pengguna terdekat di sekitar Anda.
+                Tentukan lokasi Anda agar pengguna lain dapat menemukan barang yang disewakan di sekitar Anda.
               </p>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
+          </div>
+
+          {profile.latitude != null && profile.longitude != null ? (
+            <div className="space-y-3">
+              <div className="rounded-lg border border-brand-200 bg-white p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center shrink-0 mt-0.5">
+                    <MapPin className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-status-success">
+                        <Check className="h-3.5 w-3.5" />
+                        Lokasi aktif
+                      </span>
+                      <Link
+                        href="/nearby"
+                        className="text-xs font-medium text-brand-600 hover:text-brand-700 underline"
+                      >
+                        Lihat pengguna sekitar
+                      </Link>
+                    </div>
+                    <p className="text-sm font-medium text-text-primary mt-0.5 break-words">
+                      {locationResolving && !locationLabel
+                        ? "Mendeteksi informasi lokasi..."
+                        : locationLabel ||
+                          resolveFallbackLocationLabel(
+                            Number(profile.latitude),
+                            Number(profile.longitude)
+                          )}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setChangingLocation((prev) => !prev)}
+                    disabled={locating || locationSaving}
+                  >
+                    <Pencil className="h-3.5 w-3.5 text-brand-600" />
+                    Ubah Lokasi
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => persistUserLocation(null)}
+                    disabled={locating || locationSaving}
+                    className="text-status-danger hover:bg-status-danger-bg hover:text-status-danger"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Hapus Lokasi
+                  </Button>
+                </div>
+              </div>
+
+              {changingLocation && (
+                <div className="rounded-lg border border-border bg-white p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 animate-fade-in">
+                  <p className="text-xs text-text-secondary">
+                    Pilih metode pembaruan lokasi Anda:
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={handleUseMyLocation}
+                      loading={locating || locationSaving}
+                    >
+                      <LocateFixed className="h-3.5 w-3.5" />
+                      Gunakan Lokasi Saya
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setMapPickerOpen(true)}
+                      disabled={locating || locationSaving}
+                    >
+                      <MapIcon className="h-3.5 w-3.5 text-brand-600" />
+                      Pilih Lokasi di Peta
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setChangingLocation(false)}
+                      disabled={locating || locationSaving}
+                    >
+                      Batal
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="rounded-lg border border-dashed border-border bg-white p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-0.5">
+                <p className="text-sm font-medium text-text-primary">
+                  Lokasi belum ditentukan
+                </p>
+                <p className="text-xs text-text-secondary">
+                  Gunakan deteksi otomatis perangkat atau pilih titik lokasi langsung melalui peta.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={handleUseMyLocation}
+                  loading={locating || locationSaving}
+                >
+                  <LocateFixed className="h-3.5 w-3.5" />
+                  Gunakan Lokasi Saya
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setMapPickerOpen(true)}
+                  disabled={locating || locationSaving}
+                >
+                  <MapIcon className="h-3.5 w-3.5 text-brand-600" />
+                  Pilih Lokasi di Peta
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {locationError && (
+            <div
+              role="alert"
+              className="rounded-lg border border-status-warning-border bg-status-warning-bg p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+            >
+              <div className="flex items-start gap-2 text-xs text-text-primary">
+                <AlertCircle className="h-4 w-4 text-status-warning shrink-0 mt-0.5" />
+                <span>{locationError}</span>
+              </div>
               <Button
                 type="button"
                 variant="secondary"
                 size="sm"
-                onClick={handleDetectLocation}
-                loading={locating}
+                onClick={() => setMapPickerOpen(true)}
+                className="shrink-0 self-start sm:self-center"
               >
-                <LocateFixed className="h-3.5 w-3.5 text-brand-600" />
-                Gunakan Lokasi GPS
+                <MapIcon className="h-3.5 w-3.5 text-brand-600" />
+                Pilih Lokasi di Peta
               </Button>
-              {(form.latitude || form.longitude) && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setForm({ ...form, latitude: "", longitude: "" })}
-                >
-                  Hapus
-                </Button>
-              )}
             </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Input
-              label="Latitude"
-              type="number"
-              step="any"
-              value={form.latitude}
-              onChange={(e) => setForm({ ...form, latitude: e.target.value })}
-              placeholder="-6.362700"
-            />
-            <Input
-              label="Longitude"
-              type="number"
-              step="any"
-              value={form.longitude}
-              onChange={(e) => setForm({ ...form, longitude: e.target.value })}
-              placeholder="106.827000"
-            />
-          </div>
+          )}
         </div>
 
         <Textarea
@@ -721,6 +895,18 @@ export default function ProfilePage() {
         confirmText="Hapus Foto"
         variant="danger"
         loading={avatarDeleting}
+      />
+
+      <LocationPickerModal
+        open={mapPickerOpen}
+        onClose={() => setMapPickerOpen(false)}
+        initialLat={profile.latitude != null ? Number(profile.latitude) : null}
+        initialLng={profile.longitude != null ? Number(profile.longitude) : null}
+        initialLabel={locationLabel}
+        saving={locationSaving}
+        onConfirmLocation={async ({ lat, lng, label }) => {
+          await persistUserLocation({ lat, lng }, label);
+        }}
       />
     </div>
   );
