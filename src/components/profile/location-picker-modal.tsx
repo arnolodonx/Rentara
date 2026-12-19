@@ -471,8 +471,15 @@ export function LocationPickerModal({
               src={tile.url}
               alt=""
               draggable={false}
+              referrerPolicy="no-referrer"
               onError={(e) => {
-                e.currentTarget.style.display = "none";
+                const img = e.currentTarget;
+                if (!img.dataset.fallbackApplied) {
+                  img.dataset.fallbackApplied = "true";
+                  img.src = tile.fallbackUrl;
+                } else {
+                  img.style.display = "none";
+                }
               }}
               style={{
                 position: "absolute",
