@@ -4,6 +4,8 @@ import {
   registerSchema,
   loginSchema,
   updateProfileSchema,
+  geoReverseQuerySchema,
+  geoSearchQuerySchema,
 } from "../src/lib/validations";
 
 describe("src/lib/validations (auth & profile)", () => {
@@ -54,5 +56,24 @@ describe("src/lib/validations (auth & profile)", () => {
       longitude: 106.82,
     });
     assert.equal(valid.success, true);
+  });
+
+  it("validates geoReverseQuerySchema and geoSearchQuerySchema", () => {
+    assert.equal(
+      geoReverseQuerySchema.safeParse({ lat: -5.3821, lng: 105.2579 }).success,
+      true
+    );
+    assert.equal(
+      geoReverseQuerySchema.safeParse({ lat: -120, lng: 105.2579 }).success,
+      false
+    );
+    assert.equal(
+      geoSearchQuerySchema.safeParse({ q: "Bandar Lampung" }).success,
+      true
+    );
+    assert.equal(
+      geoSearchQuerySchema.safeParse({ q: "a" }).success,
+      false
+    );
   });
 });

@@ -343,3 +343,16 @@ export const nearbyUsersQuerySchema = z
       (data.lat !== undefined && data.lng !== undefined),
     { message: "Parameter lat dan lng harus dikirim bersamaan" }
   );
+
+export const geoReverseQuerySchema = z.object({
+  lat: z.coerce.number().min(-90, "Latitude tidak valid").max(90, "Latitude tidak valid"),
+  lng: z.coerce.number().min(-180, "Longitude tidak valid").max(180, "Longitude tidak valid"),
+});
+
+export const geoSearchQuerySchema = z.object({
+  q: z
+    .string()
+    .trim()
+    .min(2, "Kata kunci pencarian minimal 2 karakter")
+    .max(120, "Kata kunci pencarian terlalu panjang"),
+});
