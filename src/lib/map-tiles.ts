@@ -147,20 +147,18 @@ export function getVisibleOsmTiles(params: {
     Math.floor((originWorldY + params.viewportHeight) / TILE_SIZE)
   );
 
-  const subdomains = ["a", "b", "c"];
   const tiles: MapTileDescriptor[] = [];
   for (let ty = minTileY; ty <= maxTileY; ty++) {
     for (let tx = minTileX; tx <= maxTileX; tx++) {
       const wrappedX = ((tx % maxTileIdx) + maxTileIdx) % maxTileIdx;
-      const sub = subdomains[Math.abs(wrappedX + ty) % subdomains.length];
       tiles.push({
         z,
         x: wrappedX,
         y: ty,
         left: tx * TILE_SIZE - originWorldX,
         top: ty * TILE_SIZE - originWorldY,
-        url: `https://${sub}.basemaps.cartocdn.com/rastertiles/voyager/${z}/${wrappedX}/${ty}.png`,
-        fallbackUrl: `https://tile.openstreetmap.org/${z}/${wrappedX}/${ty}.png`,
+        url: `https://tile.openstreetmap.org/${z}/${wrappedX}/${ty}.png`,
+        fallbackUrl: `https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${z}/${ty}/${wrappedX}`,
       });
     }
   }

@@ -72,8 +72,8 @@ describe("src/lib/map-tiles", () => {
     assert.ok(
       tiles.every(
         (tile) =>
-          tile.url.includes(".basemaps.cartocdn.com/rastertiles/voyager/15/") &&
-          tile.fallbackUrl.startsWith("https://tile.openstreetmap.org/15/")
+          tile.url.startsWith("https://tile.openstreetmap.org/15/") &&
+          tile.fallbackUrl.startsWith("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/15/")
       )
     );
   });
