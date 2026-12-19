@@ -560,9 +560,9 @@ export function LocationPickerModal({
             </button>
           </div>
 
-          {/* Map helper + OSM Attribution */}
+          {/* Map helper + attribution */}
           <div className="absolute bottom-3 right-3 z-20 px-2 py-0.5 rounded bg-white/90 text-[10px] text-text-tertiary border border-border/60 pointer-events-none">
-            Ketuk peta untuk memindahkan pin · © OpenStreetMap
+            Ketuk peta untuk memindahkan pin · © OpenStreetMap · © CARTO
           </div>
         </div>
 
