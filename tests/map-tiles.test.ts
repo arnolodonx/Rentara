@@ -59,7 +59,7 @@ describe("src/lib/map-tiles", () => {
     assert.ok(Math.abs(pixel.y - 180) < 0.01);
   });
 
-  it("generates OpenStreetMap tiles covering the viewport", () => {
+  it("generates street map tiles covering the viewport", () => {
     const tiles = getVisibleOsmTiles({
       centerLat: -5.3821,
       centerLng: 105.2579,
@@ -69,6 +69,12 @@ describe("src/lib/map-tiles", () => {
     });
 
     assert.ok(tiles.length >= 4);
-    assert.ok(tiles.every((tile) => tile.url.startsWith("https://tile.openstreetmap.org/15/")));
+    assert.ok(
+      tiles.every(
+        (tile) =>
+          tile.url.includes(".basemaps.cartocdn.com/rastertiles/voyager/15/") &&
+          tile.fallbackUrl.startsWith("https://tile.openstreetmap.org/15/")
+      )
+    );
   });
 });
