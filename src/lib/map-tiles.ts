@@ -10,6 +10,7 @@ export interface MapTileDescriptor {
   left: number;
   top: number;
   url: string;
+  fallbackUrl: string;
 }
 
 export function clampLatitude(lat: number): number {
@@ -157,6 +158,7 @@ export function getVisibleOsmTiles(params: {
         left: tx * TILE_SIZE - originWorldX,
         top: ty * TILE_SIZE - originWorldY,
         url: `https://tile.openstreetmap.org/${z}/${wrappedX}/${ty}.png`,
+        fallbackUrl: `https://a.basemaps.cartocdn.com/rastertiles/voyager/${z}/${wrappedX}/${ty}.png`,
       });
     }
   }
