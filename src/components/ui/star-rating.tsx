@@ -34,6 +34,8 @@ export function StarRating({
           <button
             key={i}
             type="button"
+            role="radio"
+            aria-checked={i + 1 === rating}
             onClick={() => onChange?.(i + 1)}
             className="p-0.5 hover:scale-110 transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 rounded"
             aria-label={`${i + 1} bintang`}
