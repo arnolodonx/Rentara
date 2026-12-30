@@ -28,7 +28,7 @@ export function EmptyState({
         className
       )}
     >
-      <div className="text-text-tertiary mb-4">
+      <div className="text-text-tertiary mb-4" aria-hidden="true">
         {icon || <PackageOpen className="h-12 w-12" strokeWidth={1.5} />}
       </div>
       <h3 className="text-h4 text-text-primary mb-1">{title}</h3>
