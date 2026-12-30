@@ -1,4 +1,4 @@
-import React, { forwardRef } from "react";
+import React, { forwardRef, useId } from "react";
 import { cn } from "@/lib/utils";
 
 interface TextareaProps
@@ -10,7 +10,8 @@ interface TextareaProps
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
   ({ label, error, showCount, maxLength, className, id, value, ...props }, ref) => {
-    const textareaId = id || props.name;
+    const generatedId = useId();
+    const textareaId = id || props.name || generatedId;
     const currentLength = typeof value === "string" ? value.length : 0;
     return (
       <div className="w-full">
