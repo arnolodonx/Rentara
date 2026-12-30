@@ -7,6 +7,7 @@ import {
   geoReverseQuerySchema,
   geoSearchQuerySchema,
   nearbyUsersQuerySchema,
+  updateOnboardingSchema,
 } from "../src/lib/validations";
 
 describe("src/lib/validations (auth & profile)", () => {
@@ -91,5 +92,11 @@ describe("src/lib/validations (auth & profile)", () => {
       lng: "106.827",
     });
     assert.equal(badLat.success, false);
+  });
+
+  it("validates updateOnboardingSchema boolean status", () => {
+    assert.equal(updateOnboardingSchema.safeParse({ completed: true }).success, true);
+    assert.equal(updateOnboardingSchema.safeParse({ completed: false }).success, true);
+    assert.equal(updateOnboardingSchema.safeParse({ completed: "yes" }).success, false);
   });
 });

@@ -356,3 +356,7 @@ export const geoSearchQuerySchema = z.object({
     .min(2, "Kata kunci pencarian minimal 2 karakter")
     .max(120, "Kata kunci pencarian terlalu panjang"),
 });
+
+export const updateOnboardingSchema = z.object({
+  completed: z.boolean(),
+});
