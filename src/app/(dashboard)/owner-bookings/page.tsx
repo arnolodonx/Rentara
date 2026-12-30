@@ -4,7 +4,7 @@ import { Suspense, useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CheckCircle, XCircle, Clock, Eye } from "lucide-react";
+import { CheckCircle, XCircle, Clock, Eye, Package } from "lucide-react";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
@@ -140,7 +140,16 @@ function OwnerBookingsContent() {
       {loading ? (
         <div className="space-y-3">{Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)}</div>
       ) : bookings.length === 0 ? (
-        <EmptyState icon={<Clock className="h-12 w-12" strokeWidth={1.5} />} title="Belum Ada Pesanan" description="Belum ada yang menyewa produk Anda." />
+        <EmptyState
+          icon={<Clock className="h-12 w-12" strokeWidth={1.5} />}
+          title="Belum Ada Pesanan"
+          description="Belum ada yang menyewa produk Anda."
+          action={{
+            label: "Lihat Produk Saya",
+            href: "/my-products",
+            icon: <Package className="h-4 w-4 shrink-0" />,
+          }}
+        />
       ) : (
         <div className="space-y-3">
           {bookings.map((booking) => (
