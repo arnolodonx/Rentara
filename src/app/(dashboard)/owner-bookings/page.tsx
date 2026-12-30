@@ -262,8 +262,8 @@ function OwnerBookingsContent() {
         </div>
 
         {/* Status & Date Range Filters */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
-          <div className="lg:col-span-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
             <label htmlFor="owner-booking-status" className="label">
               Status Pesanan
             </label>
@@ -283,50 +283,54 @@ function OwnerBookingsContent() {
             </select>
           </div>
 
-          <div className="lg:col-span-3">
+          <div>
             <label htmlFor="owner-booking-start-date" className="label">
               Tanggal Mulai
             </label>
-            <div className="relative">
-              <input
-                id="owner-booking-start-date"
-                type="date"
-                value={draftStartDate}
-                max={draftEndDate || undefined}
-                onChange={(e) => setDraftStartDate(e.target.value)}
-                className="input-field rounded-xl"
-              />
-            </div>
+            <input
+              id="owner-booking-start-date"
+              type="date"
+              value={draftStartDate}
+              max={draftEndDate || undefined}
+              onChange={(e) => setDraftStartDate(e.target.value)}
+              className="input-field rounded-xl"
+            />
           </div>
 
-          <div className="lg:col-span-3">
+          <div>
             <label htmlFor="owner-booking-end-date" className="label">
               Tanggal Selesai
             </label>
-            <div className="relative">
-              <input
-                id="owner-booking-end-date"
-                type="date"
-                value={draftEndDate}
-                min={draftStartDate || undefined}
-                onChange={(e) => setDraftEndDate(e.target.value)}
-                className="input-field rounded-xl"
-              />
-            </div>
+            <input
+              id="owner-booking-end-date"
+              type="date"
+              value={draftEndDate}
+              min={draftStartDate || undefined}
+              onChange={(e) => setDraftEndDate(e.target.value)}
+              className="input-field rounded-xl"
+            />
           </div>
+        </div>
 
-          <div className="sm:col-span-2 lg:col-span-3 flex flex-wrap sm:flex-nowrap items-center gap-2">
-            <Button
-              type="button"
-              onClick={handleApplyDateFilter}
-              className="flex-1 rounded-xl whitespace-nowrap"
-            >
-              <Filter className="h-4 w-4" />
-              Terapkan Filter
-            </Button>
+        {/* Filter Actions & Summary */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-border">
+          <div className="text-xs text-text-secondary flex items-center gap-1.5">
+            {appliedQ || appliedStartDate || appliedEndDate || activeTab !== "ALL" ? (
+              <>
+                <Calendar className="h-3.5 w-3.5 text-brand-600 shrink-0" />
+                <span>
+                  Menampilkan <strong className="text-text-primary">{totalCount}</strong> pesanan sesuai filter
+                </span>
+              </>
+            ) : (
+              <span>Filter berdasarkan nama, status, atau rentang tanggal sewa.</span>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2 sm:justify-end">
             <Button
               type="button"
               variant="secondary"
+              size="sm"
               onClick={handleResetFilters}
               disabled={
                 !hasActiveFilters &&
@@ -334,29 +338,22 @@ function OwnerBookingsContent() {
                 !draftStartDate &&
                 !draftEndDate
               }
-              className="rounded-xl whitespace-nowrap"
+              className="rounded-xl"
             >
-              <RotateCcw className="h-4 w-4 text-brand-600" />
+              <RotateCcw className="h-3.5 w-3.5 text-brand-600" />
               Reset Filter
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleApplyDateFilter}
+              className="rounded-xl"
+            >
+              <Filter className="h-3.5 w-3.5" />
+              Terapkan Filter
             </Button>
           </div>
         </div>
-
-        {(appliedQ || appliedStartDate || appliedEndDate || activeTab !== "ALL") && (
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border text-xs text-text-secondary">
-            <span className="flex items-center gap-1.5">
-              <Calendar className="h-3.5 w-3.5 text-brand-600" />
-              Menampilkan <strong className="text-text-primary">{totalCount}</strong> pesanan sesuai filter
-            </span>
-            <button
-              type="button"
-              onClick={handleResetFilters}
-              className="text-brand-600 hover:text-brand-700 font-medium underline"
-            >
-              Hapus semua filter
-            </button>
-          </div>
-        )}
       </div>
 
       {/* Category Status Tabs */}
@@ -414,10 +411,10 @@ function OwnerBookingsContent() {
                   ) : <div className="w-full h-full flex items-center justify-center text-text-tertiary text-xs">No img</div>}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
                       <p className="font-semibold text-text-primary truncate">{booking.product.title}</p>
-                      <p className="text-sm text-text-secondary">Penyewa: <span className="font-medium">{booking.renter.name}</span></p>
+                      <p className="text-sm text-text-secondary truncate">Penyewa: <span className="font-medium">{booking.renter.name}</span></p>
                     </div>
                     <StatusBadge type="booking" status={booking.status} />
                   </div>
