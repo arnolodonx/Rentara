@@ -11,6 +11,10 @@ import {
 import { cn } from "@/lib/utils";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { useOnboarding } from "@/components/onboarding/onboarding-provider";
+import {
+  NOTIFICATIONS_UPDATED_EVENT,
+  type NotificationsUpdatedDetail,
+} from "@/lib/notifications-sync";
 
 export function Navbar() {
   const { data: session } = useSession();
@@ -47,11 +51,21 @@ export function Navbar() {
         loadUnread();
       }
     };
+    const handleNotificationsUpdated = (ev: Event) => {
+      const detail = (ev as CustomEvent<NotificationsUpdatedDetail>).detail;
+      if (typeof detail?.unreadCount === "number") {
+        setUnreadNotifications(detail.unreadCount);
+      } else {
+        loadUnread();
+      }
+    };
     document.addEventListener("visibilitychange", handleVisibility);
+    window.addEventListener(NOTIFICATIONS_UPDATED_EVENT, handleNotificationsUpdated);
     return () => {
       active = false;
       clearInterval(timer);
       document.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener(NOTIFICATIONS_UPDATED_EVENT, handleNotificationsUpdated);
     };
   }, [user, pathname]);
 
