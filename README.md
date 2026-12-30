@@ -26,7 +26,7 @@ Rentara adalah marketplace peer-to-peer berbasis web yang menghubungkan mahasisw
 - **Siklus Sewa** — Serah terima + bukti foto, pengembalian + bukti foto, inspeksi kerusakan
 - **Sengketa** — Pengajuan dan penyelesaian sengketa oleh admin
 - **Ulasan** — Rating dan komentar setelah sewa selesai (satu ulasan per pihak per booking)
-- **Notifikasi & Pesan** — Notifikasi in-app real-time dan chat antar mahasiswa + fitur Sekitar Saya
+- **Notifikasi & Pesan** — Notifikasi in-app real-time dan chat antar mahasiswa + fitur Sekitar Saya & pemilih lokasi peta interaktif (OpenStreetMap + reverse geocoding)
 - **Admin Dashboard** — Overview, pengguna, verifikasi KTM, moderasi produk, sengketa, monitoring simulasi pembayaran, audit log
 
 ## Prasyarat
@@ -90,7 +90,7 @@ npm run db:seed
 
 Ini akan membuat:
 - 3 universitas (UI, ITB, UGM)
-- 7 kategori produk
+- 9 kategori produk
 - 1 admin account
 - 4 user accounts
 - 10 produk contoh
