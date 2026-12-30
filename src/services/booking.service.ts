@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { ACTIVE_BOOKING_STATUSES } from "@/lib/booking-rules";
+import { buildBookingsWhereClause } from "@/lib/booking-filters";
 import { calculateRentalDays, calculateGrandTotal } from "@/lib/utils";
 import type { BookingStatus, Prisma } from "@prisma/client";
 
@@ -190,11 +191,22 @@ export async function getBookingById(id: string) {
 export async function getUserBookings(
   userId: string,
   role: "renter" | "owner",
-  params: { page?: number; limit?: number; status?: BookingStatus }
+  params: {
+    page?: number;
+    limit?: number;
+    status?: BookingStatus;
+    q?: string;
+    startDate?: string;
+    endDate?: string;
+  }
 ) {
-  const { page = 1, limit = 10, status } = params;
-  const where: Prisma.BookingWhereInput = role === "renter" ? { renterId: userId } : { ownerId: userId };
-  if (status) where.status = status;
+  const { page = 1, limit = 10, status, q, startDate, endDate } = params;
+  const where = buildBookingsWhereClause(userId, role, {
+    status,
+    q,
+    startDate,
+    endDate,
+  });
 
   const [bookings, total] = await Promise.all([
     prisma.booking.findMany({
