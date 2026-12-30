@@ -71,7 +71,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     };
   }, [session?.user, pathname]);
 
-  function NavLink({ href, label, icon: Icon }: { href: string; label: string; icon: any }) {
+  function NavLink({ href, label, icon: Icon, tourId }: { href: string; label: string; icon: any; tourId?: string }) {
     const active = pathname === href;
     const badgeCount =
       href === "/messages"
@@ -82,6 +82,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     return (
       <Link
         href={href}
+        data-tour={tourId}
         onClick={() => setSidebarOpen(false)}
         className={cn(
           "flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
@@ -110,6 +111,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <div className="lg:flex lg:items-start gap-6 lg:gap-8">
           {/* Mobile toggle */}
           <button
+            data-tour="mobile-menu-toggle"
             className="lg:hidden mb-4 btn-secondary btn-sm"
             onClick={() => setSidebarOpen(!sidebarOpen)}
           >
@@ -126,9 +128,17 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <p className="text-xs font-semibold text-text-tertiary uppercase tracking-wider px-3 mb-2">
                 Menu Saya
               </p>
-              {userLinks.map((link) => (
-                <NavLink key={link.href} {...link} />
-              ))}
+              {userLinks.map((link) => {
+                const tourId =
+                  link.href === "/dashboard"
+                    ? "nav-dashboard"
+                    : link.href === "/my-products"
+                    ? "nav-my-products"
+                    : link.href === "/owner-bookings"
+                    ? "nav-orders-group"
+                    : undefined;
+                return <NavLink key={link.href} {...link} tourId={tourId} />;
+              })}
             </nav>
 
             {isAdmin && (
