@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
+import { isValidCoordinates } from "@/lib/geo";
 import {
   KNOWN_INDONESIAN_LOCATIONS,
   resolveFallbackLocationLabel,
@@ -62,8 +63,7 @@ export function LocationPickerModal({
   const hasInitialCoords =
     typeof initialLat === "number" &&
     typeof initialLng === "number" &&
-    !Number.isNaN(initialLat) &&
-    !Number.isNaN(initialLng);
+    isValidCoordinates(initialLat, initialLng);
 
   const [center, setCenter] = useState<{ lat: number; lng: number }>(
     hasInitialCoords
