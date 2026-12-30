@@ -57,13 +57,16 @@ export function formatRelative(date: Date | string): string {
 // ─── Slug Generation ──────────────────────────────────
 
 export function generateSlug(title: string): string {
-  return title
+  const base = title
     .toLowerCase()
+    .trim()
     .replace(/[^a-z0-9\s-]/g, "")
     .replace(/\s+/g, "-")
     .replace(/-+/g, "-")
+    .replace(/^-+|-+$/g, "")
     .slice(0, 100)
-    .concat("-", Date.now().toString(36));
+    .replace(/-+$/g, "");
+  return `${base || "produk"}-${Date.now().toString(36)}`;
 }
 
 // ─── Status Labels (Indonesian) ───────────────────────
@@ -148,8 +151,10 @@ export function calculateRentalDays(startAt: Date, endAt: Date): number {
 }
 
 export function calculateServiceFee(subtotal: number): number {
-  const percent = parseInt(process.env.SERVICE_FEE_PERCENT || "5", 10);
-  const minimum = parseInt(process.env.SERVICE_FEE_MINIMUM || "1000", 10);
+  const rawPercent = parseInt(process.env.SERVICE_FEE_PERCENT || "5", 10);
+  const rawMinimum = parseInt(process.env.SERVICE_FEE_MINIMUM || "1000", 10);
+  const percent = Number.isFinite(rawPercent) && rawPercent >= 0 ? rawPercent : 5;
+  const minimum = Number.isFinite(rawMinimum) && rawMinimum >= 0 ? rawMinimum : 1000;
   const fee = Math.round((subtotal * percent) / 100);
   return Math.max(fee, minimum);
 }
@@ -167,11 +172,12 @@ export function calculateGrandTotal(
 // ─── Pagination ───────────────────────────────────────
 
 export function getPaginationMeta(total: number, page: number, limit: number) {
-  const totalPages = Math.ceil(total / limit);
+  const safeLimit = limit > 0 ? limit : 1;
+  const totalPages = Math.ceil(Math.max(0, total) / safeLimit);
   return {
-    total,
+    total: Math.max(0, total),
     page,
-    limit,
+    limit: safeLimit,
     totalPages,
     hasNext: page < totalPages,
     hasPrev: page > 1,
