@@ -2,9 +2,20 @@
 
 import { Suspense, useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CheckCircle, XCircle, Clock, Eye, Package } from "lucide-react";
+import {
+  CheckCircle,
+  XCircle,
+  Clock,
+  Eye,
+  Package,
+  Search,
+  RotateCcw,
+  X,
+  Calendar,
+  Filter,
+  SearchX,
+} from "lucide-react";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
@@ -14,6 +25,11 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
 import { StartChatButton } from "@/components/messages/start-chat-button";
 import { useToast } from "@/components/ui/toast";
+import {
+  OWNER_BOOKING_TABS,
+  type OwnerBookingTabValue,
+  isValidFilterDateRange,
+} from "@/lib/booking-filters";
 import { formatRupiah, formatDate, formatRelative } from "@/lib/utils";
 
 type Booking = {
@@ -29,46 +45,142 @@ type Booking = {
   renter: { id: string; name: string };
 };
 
-const STATUS_TABS = [
-  { label: "Semua", value: "ALL" },
-  { label: "Menunggu", value: "PENDING_OWNER" },
-  { label: "Aktif", value: "CONFIRMED" },
-  { label: "Selesai", value: "COMPLETED" },
-];
-
 function OwnerBookingsContent() {
-  const { data: session } = useSession();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { toast } = useToast();
 
-  const page = parseInt(searchParams.get("page") || "1", 10);
+  const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
+  const rawStatus = searchParams.get("status") || "ALL";
+  const activeTab: OwnerBookingTabValue = OWNER_BOOKING_TABS.some(
+    (t) => t.value === rawStatus
+  )
+    ? (rawStatus as OwnerBookingTabValue)
+    : "ALL";
+  const appliedQ = searchParams.get("q") || "";
+  const appliedStartDate = searchParams.get("startDate") || "";
+  const appliedEndDate = searchParams.get("endDate") || "";
+
+  const [searchInput, setSearchInput] = useState(appliedQ);
+  const [draftStartDate, setDraftStartDate] = useState(appliedStartDate);
+  const [draftEndDate, setDraftEndDate] = useState(appliedEndDate);
+
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [totalPages, setTotalPages] = useState(1);
-  const [activeTab, setActiveTab] = useState("ALL");
+  const [totalCount, setTotalCount] = useState(0);
 
   const [rejectModal, setRejectModal] = useState<{ open: boolean; bookingId: string | null }>({ open: false, bookingId: null });
   const [rejectReason, setRejectReason] = useState("");
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
+  // Sync draft states when URL searchParams reset/change externally
+  useEffect(() => {
+    setSearchInput(appliedQ);
+  }, [appliedQ]);
+
+  useEffect(() => {
+    setDraftStartDate(appliedStartDate);
+    setDraftEndDate(appliedEndDate);
+  }, [appliedStartDate, appliedEndDate]);
+
+  const updateUrlParams = useCallback(
+    (updates: Record<string, string>, resetPage = true) => {
+      const next = new URLSearchParams(searchParams.toString());
+      for (const [key, val] of Object.entries(updates)) {
+        const trimmed = val.trim();
+        if (trimmed) next.set(key, trimmed);
+        else next.delete(key);
+      }
+      if (resetPage) next.delete("page");
+      const query = next.toString();
+      router.replace(query ? `/owner-bookings?${query}` : "/owner-bookings", {
+        scroll: false,
+      });
+    },
+    [router, searchParams]
+  );
+
+  // Real-time debounced search while typing
+  useEffect(() => {
+    const trimmed = searchInput.trim();
+    if (trimmed === appliedQ) return;
+    const timer = window.setTimeout(() => {
+      updateUrlParams({ q: trimmed }, true);
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [searchInput, appliedQ, updateUrlParams]);
+
   const fetchBookings = useCallback(async () => {
     setLoading(true);
     try {
-      const params = new URLSearchParams({ role: "owner", page: String(page), limit: "10" });
+      const params = new URLSearchParams({
+        role: "owner",
+        page: String(page),
+        limit: "10",
+      });
       if (activeTab !== "ALL") params.set("status", activeTab);
-      const res = await fetch(`/api/v1/bookings?${params}`);
+      if (appliedQ) params.set("q", appliedQ);
+      if (appliedStartDate) params.set("startDate", appliedStartDate);
+      if (appliedEndDate) params.set("endDate", appliedEndDate);
+
+      const res = await fetch(`/api/v1/bookings?${params.toString()}`);
       const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error?.message || "Gagal memuat data pesanan.");
+      }
       setBookings(json.data?.bookings || []);
       setTotalPages(json.data?.pagination?.totalPages || 1);
-    } catch {
-      toast({ type: "error", title: "Gagal memuat data pesanan." });
+      setTotalCount(json.data?.pagination?.total ?? 0);
+    } catch (err: unknown) {
+      toast({
+        type: "error",
+        title: err instanceof Error ? err.message : "Gagal memuat data pesanan.",
+      });
     } finally {
       setLoading(false);
     }
-  }, [page, activeTab]);
+  }, [page, activeTab, appliedQ, appliedStartDate, appliedEndDate, toast]);
 
-  useEffect(() => { fetchBookings(); }, [fetchBookings]);
+  useEffect(() => {
+    fetchBookings();
+  }, [fetchBookings]);
+
+  function handleApplyDateFilter() {
+    if (!isValidFilterDateRange(draftStartDate, draftEndDate)) {
+      toast({
+        type: "error",
+        title: "Rentang tanggal tidak valid",
+        description: "Tanggal selesai harus sama atau setelah tanggal mulai.",
+      });
+      return;
+    }
+    updateUrlParams(
+      {
+        startDate: draftStartDate,
+        endDate: draftEndDate,
+      },
+      true
+    );
+  }
+
+  function handleStatusChange(nextStatus: OwnerBookingTabValue) {
+    updateUrlParams(
+      { status: nextStatus === "ALL" ? "" : nextStatus },
+      true
+    );
+  }
+
+  function handleResetFilters() {
+    setSearchInput("");
+    setDraftStartDate("");
+    setDraftEndDate("");
+    router.replace("/owner-bookings", { scroll: false });
+  }
+
+  const hasActiveFilters = Boolean(
+    appliedQ || appliedStartDate || appliedEndDate || activeTab !== "ALL"
+  );
 
   async function handleApprove(bookingId: string) {
     setActionLoading(bookingId + "-approve");
@@ -121,12 +233,140 @@ function OwnerBookingsContent() {
         <p className="text-text-secondary mt-1">Kelola permintaan sewa untuk produk Anda.</p>
       </div>
 
-      <div className="flex gap-1 border-b border-border-primary">
-        {STATUS_TABS.map((tab) => (
+      {/* Search & Filter Pesanan */}
+      <div className="card p-4 sm:p-5 space-y-4 rounded-xl">
+        {/* Search bar */}
+        <div className="relative">
+          <Search className="h-4 w-4 text-text-tertiary absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder="Cari nama produk atau penyewa..."
+            aria-label="Cari nama produk atau penyewa"
+            className="input-field rounded-xl pl-10 pr-9"
+          />
+          {searchInput && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchInput("");
+                updateUrlParams({ q: "" }, true);
+              }}
+              aria-label="Hapus kata kunci pencarian"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-text-tertiary hover:text-text-primary p-1 rounded-lg transition-colors"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+
+        {/* Status & Date Range Filters */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+          <div className="lg:col-span-3">
+            <label htmlFor="owner-booking-status" className="label">
+              Status Pesanan
+            </label>
+            <select
+              id="owner-booking-status"
+              value={activeTab}
+              onChange={(e) =>
+                handleStatusChange(e.target.value as OwnerBookingTabValue)
+              }
+              className="input-field rounded-xl"
+            >
+              {OWNER_BOOKING_TABS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.filterLabel}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="lg:col-span-3">
+            <label htmlFor="owner-booking-start-date" className="label">
+              Tanggal Mulai
+            </label>
+            <div className="relative">
+              <input
+                id="owner-booking-start-date"
+                type="date"
+                value={draftStartDate}
+                max={draftEndDate || undefined}
+                onChange={(e) => setDraftStartDate(e.target.value)}
+                className="input-field rounded-xl"
+              />
+            </div>
+          </div>
+
+          <div className="lg:col-span-3">
+            <label htmlFor="owner-booking-end-date" className="label">
+              Tanggal Selesai
+            </label>
+            <div className="relative">
+              <input
+                id="owner-booking-end-date"
+                type="date"
+                value={draftEndDate}
+                min={draftStartDate || undefined}
+                onChange={(e) => setDraftEndDate(e.target.value)}
+                className="input-field rounded-xl"
+              />
+            </div>
+          </div>
+
+          <div className="sm:col-span-2 lg:col-span-3 flex flex-wrap sm:flex-nowrap items-center gap-2">
+            <Button
+              type="button"
+              onClick={handleApplyDateFilter}
+              className="flex-1 rounded-xl whitespace-nowrap"
+            >
+              <Filter className="h-4 w-4" />
+              Terapkan Filter
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={handleResetFilters}
+              disabled={
+                !hasActiveFilters &&
+                !searchInput &&
+                !draftStartDate &&
+                !draftEndDate
+              }
+              className="rounded-xl whitespace-nowrap"
+            >
+              <RotateCcw className="h-4 w-4 text-brand-600" />
+              Reset Filter
+            </Button>
+          </div>
+        </div>
+
+        {(appliedQ || appliedStartDate || appliedEndDate || activeTab !== "ALL") && (
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border text-xs text-text-secondary">
+            <span className="flex items-center gap-1.5">
+              <Calendar className="h-3.5 w-3.5 text-brand-600" />
+              Menampilkan <strong className="text-text-primary">{totalCount}</strong> pesanan sesuai filter
+            </span>
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              className="text-brand-600 hover:text-brand-700 font-medium underline"
+            >
+              Hapus semua filter
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Category Status Tabs */}
+      <div className="flex gap-1 border-b border-border-primary overflow-x-auto">
+        {OWNER_BOOKING_TABS.map((tab) => (
           <button
             key={tab.value}
-            onClick={() => { setActiveTab(tab.value); router.push("/owner-bookings"); }}
-            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
+            type="button"
+            onClick={() => handleStatusChange(tab.value)}
+            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
               activeTab === tab.value
                 ? "border-brand-600 text-brand-700"
                 : "border-transparent text-text-secondary hover:text-text-primary"
@@ -140,16 +380,29 @@ function OwnerBookingsContent() {
       {loading ? (
         <div className="space-y-3">{Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)}</div>
       ) : bookings.length === 0 ? (
-        <EmptyState
-          icon={<Clock className="h-12 w-12" strokeWidth={1.5} />}
-          title="Belum Ada Pesanan"
-          description="Belum ada yang menyewa produk Anda."
-          action={{
-            label: "Lihat Produk Saya",
-            href: "/my-products",
-            icon: <Package className="h-4 w-4 shrink-0" />,
-          }}
-        />
+        hasActiveFilters ? (
+          <EmptyState
+            icon={<SearchX className="h-12 w-12" strokeWidth={1.5} />}
+            title="Pesanan Tidak Ditemukan"
+            description="Tidak ada pesanan masuk yang cocok dengan kata kunci, status, atau rentang tanggal yang Anda pilih."
+            action={{
+              label: "Hapus Semua Filter",
+              onClick: handleResetFilters,
+              icon: <RotateCcw className="h-4 w-4 shrink-0" />,
+            }}
+          />
+        ) : (
+          <EmptyState
+            icon={<Clock className="h-12 w-12" strokeWidth={1.5} />}
+            title="Belum Ada Pesanan"
+            description="Belum ada yang menyewa produk Anda."
+            action={{
+              label: "Lihat Produk Saya",
+              href: "/my-products",
+              icon: <Package className="h-4 w-4 shrink-0" />,
+            }}
+          />
+        )
       ) : (
         <div className="space-y-3">
           {bookings.map((booking) => (
