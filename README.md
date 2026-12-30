@@ -118,6 +118,7 @@ npm run dev          # Development server
 npm run build        # Production build
 npm run typecheck    # TypeScript check
 npm run test         # Jalankan unit tests (node:test via tsx)
+npm run check        # Jalankan typecheck + unit tests sekaligus
 npm run lint         # ESLint check
 npm run db:studio    # Prisma Studio (GUI database)
 npm run db:seed      # Seed data
