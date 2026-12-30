@@ -45,6 +45,7 @@ function PaginationInner({ currentPage, totalPages, className }: PaginationProps
       aria-label="Navigasi halaman"
     >
       <button
+        type="button"
         onClick={() => goToPage(currentPage - 1)}
         disabled={currentPage <= 1}
         className="p-2 rounded-lg hover:bg-surface-tertiary disabled:opacity-50 disabled:cursor-not-allowed"
@@ -59,6 +60,7 @@ function PaginationInner({ currentPage, totalPages, className }: PaginationProps
           </span>
         ) : (
           <button
+            type="button"
             key={page}
             onClick={() => goToPage(page as number)}
             className={cn(
@@ -67,6 +69,7 @@ function PaginationInner({ currentPage, totalPages, className }: PaginationProps
                 ? "bg-brand-600 text-white"
                 : "hover:bg-surface-tertiary text-text-secondary"
             )}
+            aria-label={`Halaman ${page}`}
             aria-current={page === currentPage ? "page" : undefined}
           >
             {page}
@@ -74,6 +77,7 @@ function PaginationInner({ currentPage, totalPages, className }: PaginationProps
         )
       )}
       <button
+        type="button"
         onClick={() => goToPage(currentPage + 1)}
         disabled={currentPage >= totalPages}
         className="p-2 rounded-lg hover:bg-surface-tertiary disabled:opacity-50 disabled:cursor-not-allowed"
