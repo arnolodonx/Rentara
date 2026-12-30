@@ -156,6 +156,20 @@ src/
     └── next-auth.d.ts   # Type augmentation
 ```
 
+## Troubleshooting Login
+
+Jika muncul pesan **"Tidak dapat terhubung ke server database"** atau gagal login setelah restart laptop:
+
+1. Pastikan PostgreSQL sedang berjalan:
+   ```powershell
+   & "$env:LOCALAPPDATA\Programs\pgsql\start-postgres.cmd"
+   ```
+2. Verifikasi koneksi database:
+   ```powershell
+   npm run db:check
+   ```
+3. Jika database baru dibuat, jalankan `npm run db:push` dan `npm run db:seed`.
+
 ## Catatan Penting
 
 - **Sistem Pembayaran**: Ini adalah **simulasi**. Tidak ada uang nyata yang berpindah.
