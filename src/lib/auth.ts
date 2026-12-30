@@ -1,8 +1,20 @@
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { compare } from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import type { Role, AccountStatus } from "@prisma/client";
+
+class DatabaseUnavailableError extends CredentialsSignin {
+  code = "DATABASE_UNAVAILABLE";
+}
+
+class AccountSuspendedError extends CredentialsSignin {
+  code = "ACCOUNT_SUSPENDED";
+}
+
+class AccountDeactivatedError extends CredentialsSignin {
+  code = "ACCOUNT_DEACTIVATED";
+}
 
 declare module "next-auth" {
   interface User {
@@ -46,17 +58,26 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         const email = (credentials.email as string).toLowerCase().trim();
         const password = credentials.password as string;
 
-        const user = await prisma.user.findUnique({
-          where: { email },
-        });
+        let user;
+        try {
+          user = await prisma.user.findUnique({
+            where: { email },
+          });
+        } catch (err) {
+          console.error("[auth] gagal mengakses database saat login:", err);
+          throw new DatabaseUnavailableError();
+        }
 
         if (!user) return null;
 
         const isValid = await compare(password, user.passwordHash);
         if (!isValid) return null;
 
-        if (user.status === "SUSPENDED" || user.status === "DEACTIVATED") {
-          return null;
+        if (user.status === "SUSPENDED") {
+          throw new AccountSuspendedError();
+        }
+        if (user.status === "DEACTIVATED") {
+          throw new AccountDeactivatedError();
         }
 
         return {
