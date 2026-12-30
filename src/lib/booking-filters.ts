@@ -126,3 +126,27 @@ export function buildBookingsWhereClause(
 
   return andConditions.length === 1 ? andConditions[0] : { AND: andConditions };
 }
+
+/**
+ * Aggregates grouped Prisma booking status counts into tab totals for
+ * Semua, Menunggu, Aktif, and Selesai.
+ */
+export function summarizeBookingTabCounts(
+  groups: Array<{ status: BookingStatus; _count: { _all: number } }>
+): OwnerBookingTabCounts {
+  const counts: OwnerBookingTabCounts = { ...EMPTY_OWNER_BOOKING_TAB_COUNTS };
+
+  for (const row of groups) {
+    const rowCount = row._count._all;
+    counts.ALL += rowCount;
+    if (
+      row.status === "PENDING_OWNER" ||
+      row.status === "CONFIRMED" ||
+      row.status === "COMPLETED"
+    ) {
+      counts[row.status] += rowCount;
+    }
+  }
+
+  return counts;
+}
