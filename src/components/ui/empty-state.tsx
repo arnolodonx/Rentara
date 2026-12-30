@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { PackageOpen } from "lucide-react";
 import { Button } from "./button";
@@ -10,6 +11,7 @@ interface EmptyStateProps {
     label: string;
     onClick?: () => void;
     href?: string;
+    icon?: React.ReactNode;
   };
   className?: string;
 }
@@ -36,13 +38,20 @@ export function EmptyState({
         <p className="text-body text-text-secondary max-w-md">{description}</p>
       )}
       {action && (
-        <div className="mt-4">
+        <div className="mt-5">
           {action.href ? (
-            <a href={action.href} className="btn-primary text-sm px-4 py-2.5 inline-flex items-center gap-2 rounded-lg font-medium">
-              {action.label}
-            </a>
+            <Link
+              href={action.href}
+              className="btn-primary text-sm px-5 py-2.5 inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-all duration-150 hover:shadow-sm"
+            >
+              {action.icon}
+              <span>{action.label}</span>
+            </Link>
           ) : (
-            <Button onClick={action.onClick}>{action.label}</Button>
+            <Button onClick={action.onClick} className="rounded-xl">
+              {action.icon}
+              <span>{action.label}</span>
+            </Button>
           )}
         </div>
       )}
