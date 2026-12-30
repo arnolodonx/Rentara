@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useCallback } from "react";
+import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from "react";
 import { X, CheckCircle, AlertTriangle, AlertCircle, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -39,18 +39,36 @@ const bgColors: Record<ToastType, string> = {
   info: "bg-status-info-bg border-status-info/20",
 };
 
+const MAX_VISIBLE_TOASTS = 5;
+
 export function Toaster({ children }: { children?: React.ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const timersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      timers.forEach((timer) => clearTimeout(timer));
+      timers.clear();
+    };
+  }, []);
 
   const addToast = useCallback((params: Omit<Toast, "id">) => {
     const id = Math.random().toString(36).slice(2);
-    setToasts((prev) => [...prev, { ...params, id }]);
-    setTimeout(() => {
+    setToasts((prev) => [...prev.slice(-(MAX_VISIBLE_TOASTS - 1)), { ...params, id }]);
+    const timer = setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
+      timersRef.current.delete(id);
     }, 5000);
+    timersRef.current.set(id, timer);
   }, []);
 
   const removeToast = useCallback((id: string) => {
+    const timer = timersRef.current.get(id);
+    if (timer) {
+      clearTimeout(timer);
+      timersRef.current.delete(id);
+    }
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
@@ -81,6 +99,7 @@ export function Toaster({ children }: { children?: React.ReactNode }) {
               )}
             </div>
             <button
+              type="button"
               onClick={() => removeToast(t.id)}
               className="shrink-0 p-0.5 rounded hover:bg-black/5"
               aria-label="Tutup notifikasi"
