@@ -16,7 +16,8 @@
   "db:migrate": "prisma migrate dev",
   "db:seed": "tsx prisma/seed.ts",
   "db:studio": "prisma studio",
-  "db:reset": "prisma migrate reset"
+  "db:reset": "prisma migrate reset",
+  "db:check": "node -e \"const {PrismaClient}=require('@prisma/client');const p=new PrismaClient();p.$queryRawUnsafe('SELECT 1').then(()=>{console.log('Database terhubung!');return p.$disconnect()}).catch(e=>{console.error('Database belum aktif:',e.message);process.exit(1)})\""
 },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
