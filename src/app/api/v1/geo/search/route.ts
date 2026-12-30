@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { requireAuth, successResponse, validationError } from "@/lib/api-utils";
+import { isValidCoordinates, parseCoordinateString } from "@/lib/geo";
 import {
   formatNominatimAddress,
   searchKnownLocations,
@@ -69,9 +70,9 @@ export async function GET(request: NextRequest) {
       }>;
 
       for (const item of items) {
-        const lat = Number(item.lat);
-        const lng = Number(item.lon);
-        if (Number.isNaN(lat) || Number.isNaN(lng)) continue;
+        const lat = parseCoordinateString(item.lat);
+        const lng = parseCoordinateString(item.lon);
+        if (lat === null || lng === null || !isValidCoordinates(lat, lng)) continue;
 
         const formatted =
           formatNominatimAddress(item.address, item.display_name) ||
