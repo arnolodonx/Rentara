@@ -46,6 +46,8 @@ export function UserAvatar({
         <img
           src={src}
           alt={name ? `Foto profil ${name}` : "Foto profil"}
+          loading="lazy"
+          decoding="async"
           className="w-full h-full object-cover object-center"
           onError={() => setHasError(true)}
         />
