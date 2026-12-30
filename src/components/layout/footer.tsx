@@ -8,7 +8,7 @@ export function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           <div>
             <Link href="/" className="flex items-center gap-2 font-bold text-lg text-brand-700 mb-3">
-              <Package className="h-5 w-5" />
+              <Package className="h-5 w-5" aria-hidden="true" />
               <span>Rentara</span>
             </Link>
             <p className="text-caption text-text-secondary max-w-xs">
