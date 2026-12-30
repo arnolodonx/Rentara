@@ -402,7 +402,7 @@ function OwnerBookingsContent() {
       {loading ? (
         <div className="space-y-3">{Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)}</div>
       ) : bookings.length === 0 ? (
-        hasActiveFilters ? (
+        overallTotal > 0 ? (
           <EmptyState
             icon={<SearchX className="h-12 w-12" strokeWidth={1.5} />}
             title="Pesanan Tidak Ditemukan"
