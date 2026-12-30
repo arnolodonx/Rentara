@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useCallback } from "react";
+import { useEffect, useRef, useCallback, useId } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
@@ -22,13 +22,14 @@ const sizeClasses = {
 
 export function Modal({ open, onClose, title, children, className, size = "md" }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (open) {
-      dialog.showModal();
-    } else {
+      if (!dialog.open) dialog.showModal();
+    } else if (dialog.open) {
       dialog.close();
     }
   }, [open]);
@@ -54,6 +55,7 @@ export function Modal({ open, onClose, title, children, className, size = "md" }
         onClose();
       }}
       aria-modal="true"
+      aria-labelledby={title ? titleId : undefined}
     >
       <div
         className={cn(
@@ -65,8 +67,9 @@ export function Modal({ open, onClose, title, children, className, size = "md" }
       >
         {title && (
           <div className="flex items-center justify-between px-6 py-4 border-b border-border">
-            <h2 className="text-h4">{title}</h2>
+            <h2 id={titleId} className="text-h4">{title}</h2>
             <button
+              type="button"
               onClick={onClose}
               className="p-1.5 rounded-lg hover:bg-surface-tertiary transition-colors"
               aria-label="Tutup"
