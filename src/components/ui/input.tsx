@@ -1,4 +1,4 @@
-import React, { forwardRef } from "react";
+import React, { forwardRef, useId } from "react";
 import { cn } from "@/lib/utils";
 
 interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
@@ -9,7 +9,13 @@ interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
   ({ label, error, helperText, className, id, ...props }, ref) => {
-    const inputId = id || props.name;
+    const generatedId = useId();
+    const inputId = id || props.name || generatedId;
+    const describedBy = error
+      ? `${inputId}-error`
+      : helperText
+        ? `${inputId}-helper`
+        : undefined;
     return (
       <div className="w-full">
         {label && (
@@ -22,7 +28,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           id={inputId}
           className={cn("input-field", error && "input-error", className)}
           aria-invalid={!!error}
-          aria-describedby={error ? `${inputId}-error` : undefined}
+          aria-describedby={describedBy}
           {...props}
         />
         {error && (
@@ -31,7 +37,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           </p>
         )}
         {helperText && !error && (
-          <p className="text-caption text-text-tertiary mt-1">{helperText}</p>
+          <p id={`${inputId}-helper`} className="text-caption text-text-tertiary mt-1">
+            {helperText}
+          </p>
         )}
       </div>
     );
