@@ -49,6 +49,7 @@ function NotificationsContent() {
       const json = await res.json();
       setNotifications(json.data?.notifications || []);
       setTotalPages(json.data?.pagination?.totalPages || 1);
+      setUnreadCount(json.data?.unreadCount ?? 0);
     } catch {
       toast({ type: "error", title: "Gagal memuat notifikasi." });
     } finally {
@@ -84,8 +85,20 @@ function NotificationsContent() {
   async function markAllRead() {
     setMarkingAll(true);
     try {
-      await fetch("/api/v1/notifications", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ markAllRead: true }) });
-      setNotifications((prev) => prev.map((n) => ({ ...n, readAt: n.readAt ?? new Date().toISOString() })));
+      const res = await fetch("/api/v1/notifications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ markAllRead: true }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error?.message || "Gagal memperbarui notifikasi.");
+
+      setNotifications((prev) =>
+        prev.map((n) => ({ ...n, readAt: n.readAt ?? new Date().toISOString() }))
+      );
+      const nextUnread = json.data?.unreadCount ?? 0;
+      setUnreadCount(nextUnread);
+      emitNotificationsUpdated({ unreadCount: nextUnread });
       toast({ type: "success", title: "Semua notifikasi ditandai telah dibaca." });
     } catch {
       toast({ type: "error", title: "Gagal memperbarui notifikasi." });
@@ -96,16 +109,55 @@ function NotificationsContent() {
 
   async function markRead(id: string) {
     try {
-      await fetch("/api/v1/notifications", {
+      const res = await fetch("/api/v1/notifications", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ notificationId: id }),
       });
-      setNotifications((prev) => prev.map((n) => n.id === id ? { ...n, readAt: new Date().toISOString() } : n));
+      const json = await res.json();
+      if (!res.ok) return;
+
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === id ? { ...n, readAt: new Date().toISOString() } : n))
+      );
+      if (typeof json.data?.unreadCount === "number") {
+        setUnreadCount(json.data.unreadCount);
+        emitNotificationsUpdated({ unreadCount: json.data.unreadCount });
+      }
     } catch { /* silent */ }
   }
 
-  const unreadCount = notifications.filter((n) => !n.readAt).length;
+  async function handleConfirmDelete() {
+    if (!deleteTarget) return;
+    const targetId = deleteTarget.id;
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/v1/notifications/${encodeURIComponent(targetId)}`, {
+        method: "DELETE",
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error?.message || "Gagal menghapus notifikasi.");
+      }
+
+      setNotifications((prev) => removeNotificationById(prev, targetId));
+      const nextUnread =
+        typeof json.data?.unreadCount === "number"
+          ? json.data.unreadCount
+          : notifications.filter((n) => n.id !== targetId && !n.readAt).length;
+      setUnreadCount(nextUnread);
+      emitNotificationsUpdated({ unreadCount: nextUnread });
+      setDeleteTarget(null);
+      toast({ type: "success", title: "Notifikasi berhasil dihapus." });
+    } catch (err: unknown) {
+      toast({
+        type: "error",
+        title: err instanceof Error ? err.message : "Gagal menghapus notifikasi.",
+      });
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   return (
     <div className="space-y-6">
