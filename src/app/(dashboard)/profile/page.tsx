@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import dynamic from "next/dynamic";
 import { useSession } from "next-auth/react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -9,8 +10,15 @@ import { ConfirmDialog } from "@/components/ui/modal";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { VerificationSection } from "@/components/profile/verification-section";
 import { useToast } from "@/components/ui/toast";
-import { LocationPickerModal } from "@/components/profile/location-picker-modal";
 import { resolveFallbackLocationLabel } from "@/lib/location-label";
+
+const LocationPickerModal = dynamic(
+  () =>
+    import("@/components/profile/location-picker-modal").then(
+      (mod) => mod.LocationPickerModal
+    ),
+  { ssr: false }
+);
 import Link from "next/link";
 import { Shield, Mail, MapPin, LocateFixed, Compass, Camera, Upload, Trash2, Check, X, GraduationCap, Map as MapIcon, Pencil, AlertCircle } from "lucide-react";
 
@@ -897,17 +905,19 @@ export default function ProfilePage() {
         loading={avatarDeleting}
       />
 
-      <LocationPickerModal
-        open={mapPickerOpen}
-        onClose={() => setMapPickerOpen(false)}
-        initialLat={profile.latitude != null ? Number(profile.latitude) : null}
-        initialLng={profile.longitude != null ? Number(profile.longitude) : null}
-        initialLabel={locationLabel}
-        saving={locationSaving}
-        onConfirmLocation={async ({ lat, lng, label }) => {
-          await persistUserLocation({ lat, lng }, label);
-        }}
-      />
+      {mapPickerOpen && (
+        <LocationPickerModal
+          open={mapPickerOpen}
+          onClose={() => setMapPickerOpen(false)}
+          initialLat={profile.latitude != null ? Number(profile.latitude) : null}
+          initialLng={profile.longitude != null ? Number(profile.longitude) : null}
+          initialLabel={locationLabel}
+          saving={locationSaving}
+          onConfirmLocation={async ({ lat, lng, label }) => {
+            await persistUserLocation({ lat, lng }, label);
+          }}
+        />
+      )}
     </div>
   );
 }
