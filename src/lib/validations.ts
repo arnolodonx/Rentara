@@ -395,3 +395,9 @@ export const geoSearchQuerySchema = z.object({
 export const updateOnboardingSchema = z.object({
   completed: z.boolean(),
 });
+
+export const notificationIdSchema = z
+  .string()
+  .trim()
+  .min(1, "ID notifikasi tidak valid")
+  .max(100, "ID notifikasi tidak valid");
