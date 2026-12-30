@@ -31,7 +31,8 @@ export async function PATCH(request: NextRequest) {
       await notificationService.markAsRead(body.notificationId, user!.id);
     }
 
-    return successResponse({ success: true });
+    const unreadCount = await notificationService.getUnreadCount(user!.id);
+    return successResponse({ success: true, unreadCount });
   } catch (err) {
     console.error("PATCH /api/v1/notifications error:", err);
     return errorResponse("SERVER_ERROR", "Terjadi kesalahan server.", 500);
