@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { successResponse, createdResponse, errorResponse, validationError, requireAuth, requireActiveUser, conflictError, businessRuleError } from "@/lib/api-utils";
-import { createBookingSchema, paginationSchema } from "@/lib/validations";
+import { createBookingSchema, bookingsQuerySchema } from "@/lib/validations";
 import * as bookingService from "@/services/booking.service";
 import * as notificationService from "@/services/notification.service";
 import { getPaginationMeta } from "@/lib/utils";
@@ -10,16 +10,31 @@ export async function GET(request: NextRequest) {
     const { user, error } = await requireAuth();
     if (error) return error;
 
-    const params = Object.fromEntries(request.nextUrl.searchParams);
-    const role = (params.role as "renter" | "owner") || "renter";
-    const page = parseInt(params.page || "1");
-    const limit = parseInt(params.limit || "10");
-    const status = params.status as any;
+    const sp = request.nextUrl.searchParams;
+    const parsed = bookingsQuerySchema.safeParse({
+      role: sp.get("role") || undefined,
+      page: sp.get("page") || undefined,
+      limit: sp.get("limit") || undefined,
+      status: sp.get("status") || undefined,
+      q: sp.get("q") || undefined,
+      startDate: sp.get("startDate") || undefined,
+      endDate: sp.get("endDate") || undefined,
+    });
+    if (!parsed.success) return validationError(parsed.error);
+
+    const { role, page, limit, status, q, startDate, endDate } = parsed.data;
 
     // Auto-expire overdue unpaid bookings for this user
     await bookingService.expireOverdueBookings(user!.id);
 
-    const { bookings, total } = await bookingService.getUserBookings(user!.id, role, { page, limit, status });
+    const { bookings, total } = await bookingService.getUserBookings(user!.id, role, {
+      page,
+      limit,
+      status,
+      q,
+      startDate,
+      endDate,
+    });
     const pagination = getPaginationMeta(total, page, limit);
 
     return successResponse({ bookings, pagination });
