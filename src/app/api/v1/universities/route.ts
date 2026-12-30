@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { successResponse, serverError } from "@/lib/api-utils";
+import { CACHE_HEADERS } from "@/lib/cache-headers";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +16,9 @@ export async function GET(request: NextRequest) {
     });
 
     if (!includeSuggestions) {
-      return successResponse(universities);
+      const response = successResponse(universities);
+      response.headers.set("Cache-Control", CACHE_HEADERS.universities);
+      return response;
     }
 
     const customNames = await prisma.user.findMany({
@@ -36,7 +39,9 @@ export async function GET(request: NextRequest) {
     }
     combined.sort((a, b) => a.name.localeCompare(b.name, "id"));
 
-    return successResponse(combined);
+    const response = successResponse(combined);
+    response.headers.set("Cache-Control", CACHE_HEADERS.universitiesWithSuggestions);
+    return response;
   } catch (err) {
     console.error("[GET /api/v1/universities]", err);
     return serverError();
