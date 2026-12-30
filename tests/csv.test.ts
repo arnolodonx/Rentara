@@ -32,4 +32,10 @@ describe("src/lib/csv", () => {
     );
     assert.equal(csv, 'Produk,Nominal\r\n"Kamera, A7",100000\r\nTripod,25000');
   });
+
+  it("escapes tab/CR formula prefixes and handles empty row arrays", () => {
+    assert.equal(escapeCsvCell("\t=1+1"), "'\t=1+1");
+    assert.equal(escapeCsvCell("\rSUM(A1)"), '"\'\rSUM(A1)"');
+    assert.equal(buildCsvContent(["Nama", "Harga"], []), "Nama,Harga");
+  });
 });
