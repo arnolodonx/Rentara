@@ -76,6 +76,32 @@ export async function updateAvatarUrl(userId: string, avatarUrl: string | null) 
   });
 }
 
+export async function getUserOnboardingStatus(userId: string) {
+  return prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      hasCompletedOnboarding: true,
+      onboardingCompletedAt: true,
+    },
+  });
+}
+
+export async function updateOnboardingStatus(userId: string, completed: boolean) {
+  return prisma.user.update({
+    where: { id: userId },
+    data: {
+      hasCompletedOnboarding: completed,
+      onboardingCompletedAt: completed ? new Date() : null,
+    },
+    select: {
+      id: true,
+      hasCompletedOnboarding: true,
+      onboardingCompletedAt: true,
+    },
+  });
+}
+
 export async function getUserStats(userId: string) {
   const [productCount, rentalCount, reviewCount] = await Promise.all([
     prisma.product.count({ where: { ownerId: userId } }),
