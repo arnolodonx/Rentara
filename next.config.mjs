@@ -1,9 +1,13 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  compress: true,
+  poweredByHeader: false,
   images: {
+    formats: ['image/avif', 'image/webp'],
     remotePatterns: [],
   },
   experimental: {
+    optimizePackageImports: ['lucide-react', 'date-fns', 'date-fns-tz'],
     serverActions: {
       bodySizeLimit: '10mb',
     },
