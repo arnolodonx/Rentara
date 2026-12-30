@@ -36,6 +36,8 @@ export function ProductGallery({ title, images }: ProductGalleryProps) {
         <img
           src={currentImage.url}
           alt={`${title} — foto ${activeIndex + 1}`}
+          decoding="async"
+          fetchPriority={activeIndex === 0 ? "high" : "auto"}
           className="w-full h-full object-cover"
         />
         {images.length > 1 && (
@@ -76,7 +78,13 @@ export function ProductGallery({ title, images }: ProductGalleryProps) {
                 i === activeIndex ? "border-brand-600" : "border-border opacity-75 hover:opacity-100"
               )}
             >
-              <img src={img.url} alt={`${title} thumbnail ${i + 1}`} className="w-full h-full object-cover" />
+              <img
+                src={img.url}
+                alt={`${title} thumbnail ${i + 1}`}
+                loading="lazy"
+                decoding="async"
+                className="w-full h-full object-cover"
+              />
             </button>
           ))}
         </div>
