@@ -139,6 +139,8 @@ function OwnerBookingsContent() {
       setBookings(json.data?.bookings || []);
       setTotalPages(json.data?.pagination?.totalPages || 1);
       setTotalCount(json.data?.pagination?.total ?? 0);
+      setTabCounts(json.data?.tabCounts || EMPTY_OWNER_BOOKING_TAB_COUNTS);
+      setOverallTotal(json.data?.overallTotal ?? 0);
     } catch (err: unknown) {
       toast({
         type: "error",
