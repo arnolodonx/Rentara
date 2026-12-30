@@ -17,3 +17,6 @@ GET {{baseUrl}}/api/v1/geo/search?q=bandung
 
 ### Reverse geocoding koordinat (membutuhkan session login)
 GET {{baseUrl}}/api/v1/geo/reverse?lat=-6.3627&lng=106.8270
+
+### Cek session auth aktif
+GET {{baseUrl}}/api/auth/session
