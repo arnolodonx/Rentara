@@ -8,6 +8,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
+import { resolveLoginErrorMessage } from "@/lib/auth-errors";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -34,7 +35,7 @@ export default function LoginPage() {
       });
 
       if (res?.error) {
-        const msg = "Email atau password salah. Pastikan huruf besar/kecil dan karakter sesuai.";
+        const msg = resolveLoginErrorMessage(res.code ?? res.error);
         setAuthError(msg);
         toast({ type: "error", title: "Gagal masuk", description: msg });
       } else {
