@@ -370,20 +370,33 @@ function OwnerBookingsContent() {
 
       {/* Category Status Tabs */}
       <div className="flex gap-1 border-b border-border-primary overflow-x-auto">
-        {OWNER_BOOKING_TABS.map((tab) => (
-          <button
-            key={tab.value}
-            type="button"
-            onClick={() => handleStatusChange(tab.value)}
-            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
-              activeTab === tab.value
-                ? "border-brand-600 text-brand-700"
-                : "border-transparent text-text-secondary hover:text-text-primary"
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+        {OWNER_BOOKING_TABS.map((tab) => {
+          const isActive = activeTab === tab.value;
+          const count = tabCounts[tab.value] ?? 0;
+          return (
+            <button
+              key={tab.value}
+              type="button"
+              onClick={() => handleStatusChange(tab.value)}
+              className={`inline-flex items-center gap-2 px-4 py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
+                isActive
+                  ? "border-brand-600 text-brand-700"
+                  : "border-transparent text-text-secondary hover:text-text-primary"
+              }`}
+            >
+              <span>{tab.label}</span>
+              <span
+                className={`inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-semibold transition-colors ${
+                  isActive
+                    ? "bg-brand-600 text-white"
+                    : "bg-surface-tertiary text-text-secondary"
+                }`}
+              >
+                {count}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {loading ? (
