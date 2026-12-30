@@ -6,6 +6,7 @@ import {
   updateProfileSchema,
   geoReverseQuerySchema,
   geoSearchQuerySchema,
+  nearbyUsersQuerySchema,
 } from "../src/lib/validations";
 
 describe("src/lib/validations (auth & profile)", () => {
@@ -75,5 +76,20 @@ describe("src/lib/validations (auth & profile)", () => {
       geoSearchQuerySchema.safeParse({ q: "a" }).success,
       false
     );
+  });
+
+  it("validates nearbyUsersQuerySchema defaults and coordinate bounds", () => {
+    const valid = nearbyUsersQuerySchema.safeParse({
+      lat: "-6.3627",
+      lng: "106.827",
+      radiusKm: "10",
+    });
+    assert.equal(valid.success, true);
+
+    const badLat = nearbyUsersQuerySchema.safeParse({
+      lat: "100",
+      lng: "106.827",
+    });
+    assert.equal(badLat.success, false);
   });
 });
