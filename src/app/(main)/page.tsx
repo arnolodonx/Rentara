@@ -7,7 +7,7 @@ export default function HomePage() {
       {/* Hero Section */}
       <section className="bg-gradient-to-b from-brand-50 to-white">
         <div className="container-page py-16 md:py-24">
-          <div className="max-w-2xl mx-auto text-center">
+          <div className="max-w-2xl mx-auto text-center animate-scale-in">
             <h1 className="text-display md:text-[2.75rem] md:leading-tight text-text-primary mb-4">
               Sewa Perlengkapan dari{" "}
               <span className="text-brand-600">Sesama Mahasiswa</span>
