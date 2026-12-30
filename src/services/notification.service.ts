@@ -45,6 +45,18 @@ export async function markAllAsRead(userId: string) {
   });
 }
 
+export async function deleteUserNotification(notificationId: string, userId: string) {
+  const result = await prisma.notification.deleteMany({
+    where: { id: notificationId, userId },
+  });
+  if (result.count === 0) {
+    return null;
+  }
+
+  const unreadCount = await getUnreadCount(userId);
+  return { deletedId: notificationId, unreadCount };
+}
+
 export async function notifyBookingRequest(booking: { ownerId: string; id: string; product?: { title: string } }) {
   return createNotification(
     booking.ownerId,
