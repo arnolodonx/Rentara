@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState, useEffect, useCallback } from "react";
+import { Suspense, useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -27,6 +27,8 @@ import { StartChatButton } from "@/components/messages/start-chat-button";
 import { useToast } from "@/components/ui/toast";
 import {
   OWNER_BOOKING_TABS,
+  EMPTY_OWNER_BOOKING_TAB_COUNTS,
+  type OwnerBookingTabCounts,
   type OwnerBookingTabValue,
   isValidFilterDateRange,
 } from "@/lib/booking-filters";
@@ -69,6 +71,11 @@ function OwnerBookingsContent() {
   const [loading, setLoading] = useState(true);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
+  const [tabCounts, setTabCounts] = useState<OwnerBookingTabCounts>(
+    EMPTY_OWNER_BOOKING_TAB_COUNTS
+  );
+  const [overallTotal, setOverallTotal] = useState(0);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const [rejectModal, setRejectModal] = useState<{ open: boolean; bookingId: string | null }>({ open: false, bookingId: null });
   const [rejectReason, setRejectReason] = useState("");
