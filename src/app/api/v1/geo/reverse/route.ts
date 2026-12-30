@@ -2,6 +2,8 @@ import { NextRequest } from "next/server";
 import { requireAuth, successResponse, validationError } from "@/lib/api-utils";
 import {
   formatNominatimAddress,
+  NOMINATIM_TIMEOUT_MS,
+  NOMINATIM_USER_AGENT,
   resolveFallbackLocationLabel,
 } from "@/lib/location-label";
 import { geoReverseQuerySchema } from "@/lib/validations";
@@ -33,9 +35,9 @@ export async function GET(request: NextRequest) {
 
     const res = await fetch(nominatimUrl.toString(), {
       headers: {
-        "User-Agent": "RentaraCampusMarketplace/1.0",
+        "User-Agent": NOMINATIM_USER_AGENT,
       },
-      signal: AbortSignal.timeout(3500),
+      signal: AbortSignal.timeout(NOMINATIM_TIMEOUT_MS),
       cache: "no-store",
     });
 
