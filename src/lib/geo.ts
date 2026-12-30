@@ -60,3 +60,35 @@ export function formatDistance(distanceKm: number): string {
   }
   return `${Math.round(distanceKm)} km`;
 }
+
+/**
+ * Checks whether a latitude/longitude pair is finite and within valid geographic bounds.
+ */
+export function isValidCoordinates(lat: number, lng: number): boolean {
+  return (
+    Number.isFinite(lat) &&
+    Number.isFinite(lng) &&
+    lat >= -90 &&
+    lat <= 90 &&
+    lng >= -180 &&
+    lng <= 180
+  );
+}
+
+/**
+ * Safely parses a coordinate value from string/number input without coercing empty values to 0.
+ */
+export function parseCoordinateString(value: unknown): number | null {
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? value : null;
+  }
+  if (typeof value !== "string") {
+    return null;
+  }
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return null;
+  }
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) ? parsed : null;
+}
