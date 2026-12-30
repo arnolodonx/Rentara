@@ -10,6 +10,10 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Navbar } from "@/components/layout/navbar";
+import {
+  NOTIFICATIONS_UPDATED_EVENT,
+  type NotificationsUpdatedDetail,
+} from "@/lib/notifications-sync";
 import { useEffect, useState } from "react";
 
 const userLinks = [
@@ -65,9 +69,19 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     }
     loadUnread();
     const timer = setInterval(loadUnread, 15000);
+    const handleNotificationsUpdated = (ev: Event) => {
+      const detail = (ev as CustomEvent<NotificationsUpdatedDetail>).detail;
+      if (typeof detail?.unreadCount === "number") {
+        setUnreadNotifications(detail.unreadCount);
+      } else {
+        loadUnread();
+      }
+    };
+    window.addEventListener(NOTIFICATIONS_UPDATED_EVENT, handleNotificationsUpdated);
     return () => {
       active = false;
       clearInterval(timer);
+      window.removeEventListener(NOTIFICATIONS_UPDATED_EVENT, handleNotificationsUpdated);
     };
   }, [session?.user, pathname]);
 
