@@ -180,7 +180,7 @@ function NotificationsContent() {
           {Array.from({ length: 5 }).map((_, i) => <SkeletonCard key={i} />)}
         </div>
       ) : notifications.length === 0 ? (
-        <EmptyState icon={<Bell className="h-12 w-12" strokeWidth={1.5} />} title="Tidak Ada Notifikasi" description="Anda belum memiliki notifikasi apapun." />
+        <EmptyState icon={<Bell className="h-12 w-12" strokeWidth={1.5} />} title="Belum Ada Notifikasi" description="Anda belum memiliki notifikasi apapun." />
       ) : (
         <div className="space-y-1">
           {notifications.map((n) => {
