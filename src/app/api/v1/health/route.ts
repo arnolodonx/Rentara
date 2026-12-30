@@ -6,8 +6,16 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     await prisma.$queryRaw`SELECT 1`;
-    return successResponse({ status: "ok", database: "connected", timestamp: new Date().toISOString() });
+    const response = successResponse({
+      status: "ok",
+      database: "connected",
+      timestamp: new Date().toISOString(),
+    });
+    response.headers.set("Cache-Control", "no-store");
+    return response;
   } catch {
-    return errorResponse("UNHEALTHY", "Database connection failed.", 503);
+    const response = errorResponse("UNHEALTHY", "Database connection failed.", 503);
+    response.headers.set("Cache-Control", "no-store");
+    return response;
   }
 }
