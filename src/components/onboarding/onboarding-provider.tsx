@@ -103,26 +103,27 @@ export function OnboardingProvider({
     if (!isDashboardArea) return;
     if (autoCheckedUserRef.current === userId) return;
 
-    autoCheckedUserRef.current = userId;
     let cancelled = false;
+    let openTimer: number | undefined;
 
     async function checkOnboardingStatus() {
       try {
         const res = await fetch("/api/v1/me/onboarding");
-        if (!res.ok) return;
+        if (!res.ok || cancelled) return;
         const json = await res.json();
         if (cancelled || !json?.data) return;
 
+        autoCheckedUserRef.current = userId;
         const completed = Boolean(json.data.hasCompletedOnboarding);
         setHasCompleted(completed);
 
         if (!completed) {
-          window.setTimeout(() => {
+          openTimer = window.setTimeout(() => {
             if (!cancelled) {
               setCurrentStepIndex(0);
               setIsOpen(true);
             }
-          }, 350);
+          }, 250);
         }
       } catch {
         // Silent fallback when onboarding status endpoint is unavailable
@@ -132,6 +133,7 @@ export function OnboardingProvider({
     checkOnboardingStatus();
     return () => {
       cancelled = true;
+      if (openTimer !== undefined) window.clearTimeout(openTimer);
     };
   }, [status, userId, pathname]);
 
