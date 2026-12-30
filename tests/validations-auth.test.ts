@@ -8,6 +8,7 @@ import {
   geoSearchQuerySchema,
   nearbyUsersQuerySchema,
   updateOnboardingSchema,
+  notificationIdSchema,
 } from "../src/lib/validations";
 
 describe("src/lib/validations (auth & profile)", () => {
@@ -98,5 +99,10 @@ describe("src/lib/validations (auth & profile)", () => {
     assert.equal(updateOnboardingSchema.safeParse({ completed: true }).success, true);
     assert.equal(updateOnboardingSchema.safeParse({ completed: false }).success, true);
     assert.equal(updateOnboardingSchema.safeParse({ completed: "yes" }).success, false);
+  });
+
+  it("validates notificationIdSchema non-empty ID", () => {
+    assert.equal(notificationIdSchema.safeParse("cmya12345abc").success, true);
+    assert.equal(notificationIdSchema.safeParse("   ").success, false);
   });
 });
