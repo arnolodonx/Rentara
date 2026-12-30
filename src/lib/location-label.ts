@@ -1,5 +1,8 @@
 import { calculateDistanceKm } from "@/lib/geo";
 
+export const NOMINATIM_USER_AGENT = "RentaraCampusMarketplace/1.0";
+export const NOMINATIM_TIMEOUT_MS = 3500;
+
 export interface KnownLocationPreset {
   id: string;
   name: string;
