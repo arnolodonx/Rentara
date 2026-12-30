@@ -27,7 +27,7 @@ export default function DashboardPage() {
     return (
       <div className="space-y-4">
         <div className="skeleton h-8 w-48" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div data-tour="dashboard-summary" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="skeleton h-24 rounded-card" />
           ))}
@@ -76,7 +76,7 @@ export default function DashboardPage() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div data-tour="dashboard-summary" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {statCards.map((s) => (
           <Link key={s.label} href={s.href} className="card p-4 hover:shadow-card-hover transition-shadow">
             <div className="flex items-center gap-3">
@@ -96,13 +96,13 @@ export default function DashboardPage() {
       <div className="card p-6">
         <h2 className="text-h4 mb-4">Aksi Cepat</h2>
         <div className="flex flex-wrap gap-3">
-          <Link href="/products/new" className="btn-primary">
+          <Link href="/products/new" data-tour="quick-add-product" className="btn-primary">
             <Package className="h-4 w-4" /> Tambah Produk
           </Link>
           <Link href="/marketplace" className="btn-secondary">
             <ShoppingBag className="h-4 w-4" /> Jelajahi Marketplace
           </Link>
-          <Link href="/owner-bookings" className="btn-secondary">
+          <Link href="/owner-bookings" data-tour="quick-orders" className="btn-secondary">
             <CalendarCheck className="h-4 w-4" /> Lihat Pesanan Masuk
           </Link>
           <Link href="/earnings" className="btn-secondary">
