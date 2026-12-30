@@ -5,6 +5,7 @@ import {
   isValidFilterDateRange,
   OWNER_BOOKING_TABS,
   parseJakartaDateBounds,
+  summarizeBookingTabCounts,
 } from "../src/lib/booking-filters";
 
 describe("src/lib/booking-filters", () => {
@@ -44,5 +45,21 @@ describe("src/lib/booking-filters", () => {
     assert.equal(where.AND.length, 4);
     assert.deepEqual(where.AND[0], { ownerId: "user_1" });
     assert.deepEqual(where.AND[1], { status: "CONFIRMED" });
+  });
+
+  it("summarizes grouped booking statuses into Semua, Menunggu, Aktif, and Selesai counts", () => {
+    const counts = summarizeBookingTabCounts([
+      { status: "PENDING_OWNER", _count: { _all: 2 } },
+      { status: "CONFIRMED", _count: { _all: 3 } },
+      { status: "COMPLETED", _count: { _all: 5 } },
+      { status: "CANCELLED", _count: { _all: 1 } },
+    ]);
+
+    assert.deepEqual(counts, {
+      ALL: 11,
+      PENDING_OWNER: 2,
+      CONFIRMED: 3,
+      COMPLETED: 5,
+    });
   });
 });
