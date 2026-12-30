@@ -2,6 +2,15 @@ import type { BookingStatus, Prisma } from "@prisma/client";
 
 export type OwnerBookingTabValue = "ALL" | "PENDING_OWNER" | "CONFIRMED" | "COMPLETED";
 
+export type OwnerBookingTabCounts = Record<OwnerBookingTabValue, number>;
+
+export const EMPTY_OWNER_BOOKING_TAB_COUNTS: OwnerBookingTabCounts = {
+  ALL: 0,
+  PENDING_OWNER: 0,
+  CONFIRMED: 0,
+  COMPLETED: 0,
+};
+
 export const OWNER_BOOKING_TABS: {
   label: string;
   filterLabel: string;
