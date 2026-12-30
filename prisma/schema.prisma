@@ -169,6 +169,8 @@ model User {
   universityId   String?
   universityName String?
   studentId      String?
+  hasCompletedOnboarding Boolean   @default(false)
+  onboardingCompletedAt  DateTime?
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 
