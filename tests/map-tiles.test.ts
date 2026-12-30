@@ -77,4 +77,12 @@ describe("src/lib/map-tiles", () => {
       )
     );
   });
+
+  it("rounds fractional zoom levels and preserves in-range longitudes", () => {
+    assert.equal(clampZoom(14.6), 15);
+    assert.equal(clampZoom(14.2), 14);
+    assert.equal(normalizeLongitude(105.2579), 105.2579);
+    assert.equal(normalizeLongitude(-180), -180);
+    assert.equal(normalizeLongitude(180), 180);
+  });
 });
