@@ -6,14 +6,16 @@ import { useSession, signOut } from "next-auth/react";
 import { useState, useRef, useEffect } from "react";
 import {
   Bell, Menu, X, User, ChevronDown,
-  Package, LogOut, LayoutDashboard, Shield, Wallet, MessageSquare, Compass,
+  Package, LogOut, LayoutDashboard, Shield, Wallet, MessageSquare, Compass, HelpCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { UserAvatar } from "@/components/ui/user-avatar";
+import { useOnboarding } from "@/components/onboarding/onboarding-provider";
 
 export function Navbar() {
   const { data: session } = useSession();
   const pathname = usePathname();
+  const { openOnboarding } = useOnboarding();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
@@ -192,6 +194,19 @@ export function Navbar() {
                           );
                         })}
 
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setDropdownOpen(false);
+                            openOnboarding();
+                          }}
+                          className="flex items-center gap-3 w-full px-3 py-2 rounded-lg text-sm font-medium text-text-secondary hover:bg-surface-secondary hover:text-text-primary transition-colors text-left"
+                        >
+                          <HelpCircle className="h-4 w-4 shrink-0 text-text-tertiary" />
+                          <span className="truncate">Panduan Penggunaan</span>
+                        </button>
+
                         {user.role === "ADMIN" && (
                           <>
                             <div className="my-1.5 border-t border-border" />
@@ -277,6 +292,16 @@ export function Navbar() {
                 <Link href="/nearby" className="block py-2.5 text-[0.9375rem] font-medium text-text-primary">Sekitar Saya</Link>
                 <Link href="/notifications" className="block py-2.5 text-[0.9375rem] font-medium text-text-primary">Notifikasi</Link>
                 <Link href="/profile" className="block py-2.5 text-[0.9375rem] font-medium text-text-primary">Profil</Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    openOnboarding();
+                  }}
+                  className="block py-2.5 text-[0.9375rem] font-medium text-brand-600 w-full text-left"
+                >
+                  Panduan Penggunaan
+                </button>
                 {user.role === "ADMIN" && (
                   <Link href="/admin" className="block py-2.5 text-[0.9375rem] font-medium text-brand-600">Admin Dashboard</Link>
                 )}
