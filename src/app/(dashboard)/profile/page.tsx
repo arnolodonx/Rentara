@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { VerificationSection } from "@/components/profile/verification-section";
+import { useOnboarding } from "@/components/onboarding/onboarding-provider";
 import { useToast } from "@/components/ui/toast";
 import { resolveFallbackLocationLabel } from "@/lib/location-label";
 
@@ -20,7 +21,7 @@ const LocationPickerModal = dynamic(
   { ssr: false }
 );
 import Link from "next/link";
-import { Shield, Mail, MapPin, LocateFixed, Compass, Camera, Upload, Trash2, Check, X, GraduationCap, Map as MapIcon, Pencil, AlertCircle } from "lucide-react";
+import { Shield, Mail, MapPin, LocateFixed, Compass, Camera, Upload, Trash2, Check, X, GraduationCap, Map as MapIcon, Pencil, AlertCircle, HelpCircle } from "lucide-react";
 
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024; // 2 MB
 const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -35,6 +36,7 @@ function formatFileSize(bytes: number): string {
 
 export default function ProfilePage() {
   const { update } = useSession();
+  const { openOnboarding } = useOnboarding();
   const { toast } = useToast();
 
   const [loading, setLoading] = useState(false);
@@ -893,6 +895,31 @@ export default function ProfilePage() {
         />
         <Button type="submit" loading={loading}>Simpan Perubahan</Button>
       </form>
+
+      {/* Help & Onboarding Replay */}
+      <div className="card p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
+            <HelpCircle className="h-5 w-5" />
+          </div>
+          <div>
+            <h2 className="text-h4 text-text-primary">Bantuan &amp; Panduan Penggunaan</h2>
+            <p className="text-caption text-text-secondary mt-0.5">
+              Ingin melihat ulang cara menggunakan Dashboard, Produk Saya, serta pengelolaan Pesanan &amp; Penyewaan di Rentara?
+            </p>
+          </div>
+        </div>
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={openOnboarding}
+          className="shrink-0 self-start sm:self-center"
+        >
+          <HelpCircle className="h-4 w-4 text-brand-600" />
+          Buka Panduan Pengguna
+        </Button>
+      </div>
 
       <ConfirmDialog
         open={confirmDeleteOpen}
