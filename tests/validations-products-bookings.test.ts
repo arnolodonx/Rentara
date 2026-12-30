@@ -5,6 +5,7 @@ import {
   availabilityBlockSchema,
   createBookingSchema,
   searchSchema,
+  bookingsQuerySchema,
 } from "../src/lib/validations";
 
 const SAMPLE_CUID = "cm00000000000000000000001";
@@ -77,5 +78,23 @@ describe("src/lib/validations (products & bookings)", () => {
       assert.equal(res.data.minPrice, 20000);
       assert.equal(res.data.sort, "price_asc");
     }
+  });
+
+  it("validates bookingsQuerySchema with search, status, and date range", () => {
+    const valid = bookingsQuerySchema.safeParse({
+      role: "owner",
+      q: "Sony",
+      status: "CONFIRMED",
+      startDate: "2026-12-01",
+      endDate: "2026-12-10",
+    });
+    assert.equal(valid.success, true);
+
+    const reversedDates = bookingsQuerySchema.safeParse({
+      role: "owner",
+      startDate: "2026-12-15",
+      endDate: "2026-12-10",
+    });
+    assert.equal(reversedDates.success, false);
   });
 });

@@ -171,6 +171,41 @@ export const rejectBookingSchema = z.object({
     .max(1000, "Alasan maksimal 1000 karakter"),
 });
 
+export const bookingsQuerySchema = z
+  .object({
+    role: z.enum(["renter", "owner"]).default("renter"),
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(50).default(10),
+    status: z
+      .enum([
+        "PENDING_OWNER",
+        "REJECTED",
+        "AWAITING_PAYMENT",
+        "CONFIRMED",
+        "READY_FOR_HANDOVER",
+        "ON_RENTAL",
+        "RETURN_PENDING",
+        "COMPLETED",
+        "CANCELLED",
+        "EXPIRED",
+        "DISPUTED",
+      ])
+      .optional(),
+    q: z.string().trim().max(120, "Kata kunci maksimal 120 karakter").optional(),
+    startDate: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal mulai harus YYYY-MM-DD")
+      .optional(),
+    endDate: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal selesai harus YYYY-MM-DD")
+      .optional(),
+  })
+  .refine(
+    (data) => !data.startDate || !data.endDate || data.endDate >= data.startDate,
+    { message: "Tanggal selesai harus sama atau setelah tanggal mulai", path: ["endDate"] }
+  );
+
 // ─── Payment Schemas ──────────────────────────────────
 
 export const createPaymentSchema = z.object({
