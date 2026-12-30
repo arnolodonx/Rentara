@@ -1,16 +1,12 @@
 import { prisma } from "@/lib/prisma";
+import { ACTIVE_BOOKING_STATUSES } from "@/lib/booking-rules";
 import { calculateRentalDays, calculateGrandTotal } from "@/lib/utils";
 import type { BookingStatus, Prisma } from "@prisma/client";
-
-const ACTIVE_STATUSES: BookingStatus[] = [
-  "PENDING_OWNER", "AWAITING_PAYMENT", "CONFIRMED",
-  "READY_FOR_HANDOVER", "ON_RENTAL", "RETURN_PENDING", "DISPUTED",
-];
 
 export async function checkAvailability(productId: string, startAt: Date, endAt: Date, excludeBookingId?: string) {
   const where: Prisma.BookingWhereInput = {
     productId,
-    status: { in: ACTIVE_STATUSES },
+    status: { in: ACTIVE_BOOKING_STATUSES },
     startAt: { lt: endAt },
     endAt: { gt: startAt },
   };
