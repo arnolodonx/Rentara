@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import { useState, useRef, useEffect } from "react";
 import {
-  Search, Bell, Menu, X, User, ChevronDown,
+  Bell, Menu, X, User, ChevronDown,
   Package, LogOut, LayoutDashboard, Shield, Wallet, MessageSquare, Compass,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -27,6 +27,9 @@ export function Navbar() {
     }
     let active = true;
     async function loadUnread() {
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") {
+        return;
+      }
       try {
         const res = await fetch("/api/v1/notifications?limit=1");
         const json = await res.json();
@@ -36,10 +39,17 @@ export function Navbar() {
       } catch { /* silent */ }
     }
     loadUnread();
-    const timer = setInterval(loadUnread, 20000);
+    const timer = setInterval(loadUnread, 30000);
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        loadUnread();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
     return () => {
       active = false;
       clearInterval(timer);
+      document.removeEventListener("visibilitychange", handleVisibility);
     };
   }, [user, pathname]);
 
@@ -249,7 +259,7 @@ export function Navbar() {
       {mobileOpen && (
         <div className="md:hidden border-t border-border bg-white animate-fade-in">
           <div className="container-page py-4 space-y-2">
-            <Link href="/marketplace" className="mobile-nav-link">Marketplace</Link>
+            <Link href="/marketplace" className="block py-2.5 text-[0.9375rem] font-medium text-text-primary">Marketplace</Link>
             {user ? (
               <>
                 <div className="flex items-center gap-3 pb-2 mb-1 border-b border-border">
@@ -259,20 +269,21 @@ export function Navbar() {
                     <p className="text-xs text-text-tertiary truncate">{user.email}</p>
                   </div>
                 </div>
-                <Link href="/products/new" className="mobile-nav-link">Sewakan Barang</Link>
-                <Link href="/dashboard" className="mobile-nav-link">Dashboard</Link>
-                <Link href="/my-products" className="mobile-nav-link">Produk Saya</Link>
-                <Link href="/earnings" className="mobile-nav-link">Pendapatan</Link>
-                <Link href="/messages" className="mobile-nav-link">Pesan</Link>
-                <Link href="/nearby" className="mobile-nav-link">Sekitar Saya</Link>
-                <Link href="/notifications" className="mobile-nav-link">Notifikasi</Link>
-                <Link href="/profile" className="mobile-nav-link">Profil</Link>
+                <Link href="/products/new" className="block py-2.5 text-[0.9375rem] font-medium text-text-primary">Sewakan Barang</Link>
+                <Link href="/dashboard" className="block py-2.5 text-[0.9375rem] font-medium text-text-primary">Dashboard</Link>
+                <Link href="/my-products" className="block py-2.5 text-[0.9375rem] font-medium text-text-primary">Produk Saya</Link>
+                <Link href="/earnings" className="block py-2.5 text-[0.9375rem] font-medium text-text-primary">Pendapatan</Link>
+                <Link href="/messages" className="block py-2.5 text-[0.9375rem] font-medium text-text-primary">Pesan</Link>
+                <Link href="/nearby" className="block py-2.5 text-[0.9375rem] font-medium text-text-primary">Sekitar Saya</Link>
+                <Link href="/notifications" className="block py-2.5 text-[0.9375rem] font-medium text-text-primary">Notifikasi</Link>
+                <Link href="/profile" className="block py-2.5 text-[0.9375rem] font-medium text-text-primary">Profil</Link>
                 {user.role === "ADMIN" && (
-                  <Link href="/admin" className="mobile-nav-link text-brand-600">Admin Dashboard</Link>
+                  <Link href="/admin" className="block py-2.5 text-[0.9375rem] font-medium text-brand-600">Admin Dashboard</Link>
                 )}
                 <button
+                  type="button"
                   onClick={() => signOut({ callbackUrl: "/" })}
-                  className="mobile-nav-link text-status-danger w-full text-left"
+                  className="block py-2.5 text-[0.9375rem] font-medium text-status-danger w-full text-left"
                 >
                   Keluar
                 </button>
@@ -286,16 +297,6 @@ export function Navbar() {
           </div>
         </div>
       )}
-
-      <style jsx>{`
-        .mobile-nav-link {
-          display: block;
-          padding: 0.625rem 0;
-          font-size: 0.9375rem;
-          font-weight: 500;
-          color: #0f172a;
-        }
-      `}</style>
     </header>
   );
 }
