@@ -27,17 +27,18 @@ export async function GET(request: NextRequest) {
     // Auto-expire overdue unpaid bookings for this user
     await bookingService.expireOverdueBookings(user!.id);
 
-    const { bookings, total } = await bookingService.getUserBookings(user!.id, role, {
-      page,
-      limit,
-      status,
-      q,
-      startDate,
-      endDate,
-    });
+    const { bookings, total, tabCounts, overallTotal } =
+      await bookingService.getUserBookings(user!.id, role, {
+        page,
+        limit,
+        status,
+        q,
+        startDate,
+        endDate,
+      });
     const pagination = getPaginationMeta(total, page, limit);
 
-    return successResponse({ bookings, pagination });
+    return successResponse({ bookings, pagination, tabCounts, overallTotal });
   } catch (err) {
     console.error("GET /api/v1/bookings error:", err);
     return errorResponse("SERVER_ERROR", "Terjadi kesalahan server.", 500);
