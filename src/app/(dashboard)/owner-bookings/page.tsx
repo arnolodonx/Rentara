@@ -248,12 +248,13 @@ function OwnerBookingsContent() {
         <div className="relative">
           <Search className="h-4 w-4 text-text-tertiary absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
+            ref={searchInputRef}
             type="text"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Cari nama produk atau penyewa..."
             aria-label="Cari nama produk atau penyewa"
-            className="input-field rounded-xl pl-10 pr-9"
+            className="input-field rounded-xl pl-10 pr-10"
           />
           {searchInput && (
             <button
@@ -261,9 +262,11 @@ function OwnerBookingsContent() {
               onClick={() => {
                 setSearchInput("");
                 updateUrlParams({ q: "" }, true);
+                searchInputRef.current?.focus();
               }}
+              title="Hapus pencarian"
               aria-label="Hapus kata kunci pencarian"
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-text-tertiary hover:text-text-primary p-1 rounded-lg transition-colors"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-tertiary hover:text-text-primary hover:bg-surface-secondary p-1 rounded-full transition-colors"
             >
               <X className="h-4 w-4" />
             </button>
