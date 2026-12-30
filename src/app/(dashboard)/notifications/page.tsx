@@ -182,40 +182,114 @@ function NotificationsContent() {
       ) : notifications.length === 0 ? (
         <EmptyState icon={<Bell className="h-12 w-12" strokeWidth={1.5} />} title="Belum Ada Notifikasi" description="Anda belum memiliki notifikasi apapun." />
       ) : (
-        <div className="space-y-1">
+        <div className="space-y-2">
           {notifications.map((n) => {
-            const content = (
-              <div
-                key={n.id}
-                onClick={() => !n.readAt && markRead(n.id)}
-                className={cn(
-                  "p-4 rounded-xl border transition-colors cursor-pointer",
-                  n.readAt
-                    ? "bg-surface-primary border-border-primary"
-                    : "bg-brand-50 border-brand-200 hover:bg-brand-100"
-                )}
-              >
-                <div className="flex items-start gap-3">
-                  <div className={cn("w-2 h-2 rounded-full mt-1.5 shrink-0", n.readAt ? "bg-transparent" : "bg-brand-500")} />
-                  <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-text-primary text-sm">{n.title}</p>
-                    <p className="text-sm text-text-secondary mt-0.5">{n.body}</p>
-                    <p className="text-xs text-text-tertiary mt-1">{formatRelative(n.createdAt)}</p>
-                  </div>
+            const isMenuOpen = menuOpenId === n.id;
+            const bodyBlock = (
+              <div className="flex items-start gap-3">
+                <div
+                  className={cn(
+                    "w-2 h-2 rounded-full mt-1.5 shrink-0",
+                    n.readAt ? "bg-transparent" : "bg-brand-500"
+                  )}
+                />
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-text-primary text-sm">{n.title}</p>
+                  <p className="text-sm text-text-secondary mt-0.5">{n.body}</p>
+                  <p className="text-xs text-text-tertiary mt-1">{formatRelative(n.createdAt)}</p>
                 </div>
               </div>
             );
 
-            return n.link ? (
-              <Link key={n.id} href={n.link} className="block">{content}</Link>
-            ) : (
-              <div key={n.id}>{content}</div>
+            return (
+              <div
+                key={n.id}
+                className={cn(
+                  "relative p-4 rounded-xl border transition-all duration-150 flex items-start justify-between gap-3",
+                  isMenuOpen && "z-20",
+                  n.readAt
+                    ? "bg-white border-border hover:border-border-strong"
+                    : "bg-brand-50 border-brand-200 hover:bg-brand-100/80"
+                )}
+              >
+                {n.link ? (
+                  <Link
+                    href={n.link}
+                    onClick={() => !n.readAt && markRead(n.id)}
+                    className="flex-1 min-w-0 block"
+                  >
+                    {bodyBlock}
+                  </Link>
+                ) : (
+                  <div
+                    onClick={() => !n.readAt && markRead(n.id)}
+                    className={cn("flex-1 min-w-0", !n.readAt && "cursor-pointer")}
+                  >
+                    {bodyBlock}
+                  </div>
+                )}
+
+                <div
+                  className="relative shrink-0"
+                  ref={isMenuOpen ? menuContainerRef : undefined}
+                >
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setMenuOpenId((prev) => (prev === n.id ? null : n.id));
+                    }}
+                    aria-label="Opsi notifikasi"
+                    aria-expanded={isMenuOpen}
+                    aria-haspopup="menu"
+                    className="p-1.5 rounded-lg text-text-tertiary hover:text-text-primary hover:bg-white/80 transition-colors"
+                  >
+                    <MoreVertical className="h-4 w-4" />
+                  </button>
+
+                  {isMenuOpen && (
+                    <div
+                      role="menu"
+                      aria-label="Menu aksi notifikasi"
+                      className="absolute right-0 mt-1.5 w-44 bg-white rounded-xl border border-border shadow-modal py-1 z-30 animate-fade-in"
+                    >
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setMenuOpenId(null);
+                          setDeleteTarget(n);
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3.5 py-2 text-sm font-medium text-status-danger hover:bg-status-danger-bg transition-colors text-left"
+                      >
+                        <Trash2 className="h-4 w-4 text-status-danger shrink-0" />
+                        <span>Hapus Notifikasi</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
             );
           })}
         </div>
       )}
 
       {totalPages > 1 && <Pagination currentPage={page} totalPages={totalPages} />}
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onClose={() => {
+          if (!deleting) setDeleteTarget(null);
+        }}
+        onConfirm={handleConfirmDelete}
+        title="Hapus Notifikasi?"
+        description="Apakah Anda yakin ingin menghapus notifikasi ini? Notifikasi yang sudah dihapus tidak dapat dikembalikan."
+        confirmText="Ya, Hapus"
+        cancelText="Batal"
+        variant="danger"
+        loading={deleting}
+      />
     </div>
   );
 }
